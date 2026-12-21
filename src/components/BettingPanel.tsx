@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { BetStatus, GamePhase, LIMITS, type SlotId } from '../game/GameState'
+import { BetStatus, LIMITS, type SlotId } from '../game/GameState'
 import { floor2 } from '../game/MultiplierEngine'
 import { useEngineState, useFrame, useGameEngine } from '../hooks/useGameEngine'
 import { formatMoney } from '../utils/format'
@@ -25,7 +25,6 @@ interface Props {
 export const BettingPanel = memo(function BettingPanel({ slot, accent }: Props) {
   const engine = useGameEngine()
   const bet = useEngineState((s) => s.bets[slot])
-  const phase = useEngineState((s) => s.phase)
   const balance = useEngineState((s) => s.balance)
   const currency = useEngineState((s) => s.currency)
 
@@ -38,7 +37,6 @@ export const BettingPanel = memo(function BettingPanel({ slot, accent }: Props) 
   const stake = Number(stakeText)
   const autoValue = Number(autoText)
   const locked = bet.status === BetStatus.PENDING || bet.status === BetStatus.QUEUED || bet.status === BetStatus.ACTIVE
-  const bettingOpen = phase === GamePhase.WAITING || phase === GamePhase.COUNTDOWN
   const active = bet.status === BetStatus.ACTIVE
 
   // keep the engine's auto cash-out in sync with the form
@@ -102,7 +100,8 @@ export const BettingPanel = memo(function BettingPanel({ slot, accent }: Props) 
     primaryKind = 'cancel'
     caption = 'Placed for the next round'
   } else {
-    primaryLabel = bettingOpen ? 'Bet' : 'Bet next round'
+    // always 'Bet'; a bet placed mid-flight is announced as next-round by a notice
+    primaryLabel = 'Bet'
     primaryKind = 'bet'
   }
 

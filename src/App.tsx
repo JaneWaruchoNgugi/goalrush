@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { GameCanvas } from './components/GameCanvas'
+import { formatMoney } from './utils/format'
 import { GameControls } from './components/GameControls'
 import { GameHeader } from './components/GameHeader'
 import { BallIcon } from './components/icons'
@@ -83,11 +84,17 @@ export default function App() {
     }
   }, [audio])
 
-  // engine errors -> toasts
+  // engine notices -> toasts
   useEffect(() => {
     return engine.on((e) => {
       // wins are celebrated on the stage (CashOutCelebration), not as a toast
-      if (e.type === 'error' && e.slot === undefined) {
+      if (e.type === 'betPlaced' && e.queued) {
+        pushToast({
+          kind: 'info',
+          title: 'Bet placed for the next round',
+          detail: `${formatMoney(e.stake, engine.getSnapshot().currency)} will play when the next round starts`,
+        })
+      } else if (e.type === 'error' && e.slot === undefined) {
         pushToast({ kind: 'error', title: e.message })
       }
     })

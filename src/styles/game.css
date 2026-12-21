@@ -1983,17 +1983,25 @@ button.badge {
     grid-template-columns: 1fr 1fr 1fr;
   }
 
+  /* notices sit low on the stage so they never cover the multiplier */
   .toasts {
-    top: 46px;
+    top: auto;
+    bottom: 10px;
     left: 8px;
+    max-width: 62%;
   }
 
   .toast {
-    padding: 6px 12px;
+    padding: 5px 10px;
+    border-radius: 10px;
   }
 
   .toast strong {
-    font-size: 16px;
+    font-size: 13px;
+  }
+
+  .toast span {
+    font-size: 10.5px;
   }
 }
 
