@@ -4,6 +4,7 @@ import { SpaceBackground } from './backgrounds/SpaceBackground'
 import { StadiumBackground } from './backgrounds/StadiumBackground'
 import type { WorldBackground } from './backgrounds/common'
 import { GamePhase, type EngineEvent, type GameEngineApi } from './GameState'
+import { CoinBurst } from './CoinBurst'
 import { FireTrail } from './FireTrail'
 import { makeGlowSprite, ParticleSystem } from './ParticleSystem'
 import { SpriteAnimation, SpriteSheet } from './SpriteAnimator'
@@ -52,6 +53,7 @@ export class GameRenderer {
   private ballPos: Point = { x: 0, y: 0 }
   private ballAngle = 0
   private flameBoost = 0
+  private readonly coins = new CoinBurst()
   private readonly hoverOffset: Point = { x: 0, y: 0 }
   private ballVisible = false
   /** True when the last drawn frame showed the ball in flight. */
@@ -235,6 +237,12 @@ export class GameRenderer {
       this.spin += dt * (countdown ? 2 + charge * 14 : 0.8)
       this.ballVisible = true
       this.drawRestingBall(ctx, r, appear, charge, time)
+    }
+
+    // cash-out coin fountain, drawn over everything so it reads as a reward
+    if (this.coins.active) {
+      this.coins.update(dt, h * 1.1)
+      this.coins.draw(ctx)
     }
 
     if (this.options.showFps) {
@@ -515,7 +523,11 @@ export class GameRenderer {
 
   private onEngineEvent(e: EngineEvent): void {
     if (e.type === 'cashOut' && this.ballVisible) {
-      this.particles.emitCashOut(this.ballPos.x, this.ballPos.y, this.ballRadius())
+      const r = this.ballRadius()
+      this.particles.emitCashOut(this.ballPos.x, this.ballPos.y, r)
+      // bigger wins throw more coins
+      const count = this.options.reducedMotion ? 10 : Math.round(22 + Math.min(30, Math.log(e.multiplier) * 14))
+      this.coins.emit(this.ballPos.x, this.ballPos.y, r, count)
     }
   }
 

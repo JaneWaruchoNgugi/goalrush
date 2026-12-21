@@ -11,7 +11,6 @@ import { GameEngine } from './game/GameEngine'
 import { GameContext, type GameServices } from './hooks/useGameEngine'
 import { useGameAssets } from './hooks/useGameAssets'
 import { pushToast, settingsStore } from './store/gameStore'
-import { formatMoney } from './utils/format'
 
 /**
  * One engine and one audio manager for the app's lifetime. To go online,
@@ -86,17 +85,11 @@ export default function App() {
     }
   }, [audio])
 
-  // engine events -> toasts
+  // engine errors -> toasts
   useEffect(() => {
     return engine.on((e) => {
-      const currency = engine.getSnapshot().currency
-      if (e.type === 'cashOut') {
-        pushToast({
-          kind: 'win',
-          title: `+${formatMoney(e.payout, currency)}`,
-          detail: `Bet ${e.slot + 1} ${e.auto ? 'auto ' : ''}cashed out at ${e.multiplier.toFixed(2)}x`,
-        })
-      } else if (e.type === 'error' && e.slot === undefined) {
+      // wins are celebrated on the stage (CashOutCelebration), not as a toast
+      if (e.type === 'error' && e.slot === undefined) {
         pushToast({ kind: 'error', title: e.message })
       }
     })

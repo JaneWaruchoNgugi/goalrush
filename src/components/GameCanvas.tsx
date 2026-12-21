@@ -9,6 +9,7 @@ import { settingsStore } from '../store/gameStore'
 import { Toasts } from './Modals'
 import { MultiplierDisplay } from './MultiplierDisplay'
 import { ThemeSelector } from './ThemeSelector'
+import { CashOutCelebration } from './CashOutCelebration'
 
 const PHASE_LABEL: Record<GamePhase, string> = {
   WAITING: 'Betting open',
@@ -128,6 +129,7 @@ export function GameCanvas({ assets }: { assets: GameAssets }) {
         </div>
         <MultiplierDisplay />
         <CrashNotification />
+        <CashOutCelebration />
         <StageCashOut />
         <Toasts />
       </div>

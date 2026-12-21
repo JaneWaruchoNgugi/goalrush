@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { useEngineState, useGameEngine } from '../hooks/useGameEngine'
 import { LIMITS } from '../game/GameState'
 import { settingsStore, uiStore, useStore, pushToast } from '../store/gameStore'
@@ -24,8 +24,32 @@ const Balance = memo(function Balance() {
   const engine = useGameEngine()
   const balance = useEngineState((s) => s.balance)
   const currency = useEngineState((s) => s.currency)
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [gain, setGain] = useState<{ id: number; amount: number } | null>(null)
+
+  // a cash-out makes the balance glow and floats the win up beside it
+  useEffect(() => {
+    let timer = 0
+    const unsub = engine.on((e) => {
+      if (e.type !== 'cashOut') return
+      const box = boxRef.current
+      if (box) {
+        box.classList.remove('is-gain')
+        void box.offsetWidth // restart the animation
+        box.classList.add('is-gain')
+      }
+      setGain({ id: performance.now(), amount: e.payout })
+      clearTimeout(timer)
+      timer = window.setTimeout(() => setGain(null), 1700)
+    })
+    return () => {
+      unsub()
+      clearTimeout(timer)
+    }
+  }, [engine])
+
   return (
-    <div className="balance" title="Demo balance (virtual credits)">
+    <div ref={boxRef} className="balance" title="Demo balance (virtual credits)" onAnimationEnd={(e) => e.currentTarget === e.target && e.currentTarget.classList.remove('is-gain')}>
       <CoinIcon />
       <div className="balance__value">
         <span className="balance__label">Demo balance</span>
@@ -43,6 +67,11 @@ const Balance = memo(function Balance() {
       >
         <PlusIcon width={18} height={18} />
       </button>
+      {gain && (
+        <span key={gain.id} className="balance__gain" aria-hidden>
+          +{formatMoney(gain.amount, currency)}
+        </span>
+      )}
     </div>
   )
 })
