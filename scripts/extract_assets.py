@@ -71,21 +71,6 @@ pad = 2
 sl = (slice(cy - r - pad, cy + r + pad + 1), slice(cx - r - pad, cx + r + pad + 1))
 save_rgba(rgb[sl], alpha[sl], OUT / "football" / "ball.webp", quality=92)
 
-# flame-only flight frames: the ball is removed so the spinning ball can be
-# drawn underneath and the fire licks over its back edge
-FLIGHT_CENTRES = [(311, 106), (314, 102), (309, 106), (304, 102), (307, 104)]
-strip = np.zeros((256, 384 * len(FLIGHT_CENTRES), 4))
-for i, (fx, fy) in enumerate(FLIGHT_CENTRES):
-    r_, c_ = divmod(i, 4)
-    f = arr[r_ * 256:(r_ + 1) * 256, c_ * 384:(c_ + 1) * 384].copy()
-    d = np.sqrt((xx - fx) ** 2 + (yy - fy) ** 2)
-    red, green, blue = f[..., 0], f[..., 1], f[..., 2]
-    flame = smoothstep(red - np.maximum(green * 1.2, blue * 1.5), 0, 60) * smoothstep(red, 110, 170)
-    keep = np.maximum(smoothstep(d, r - 4, r + 1), flame * 0.9)
-    f[..., 3] *= keep
-    strip[:, i * 384:(i + 1) * 384] = f
-save_rgba(strip[..., :3], strip[..., 3] / 255, OUT / "football" / "flames.webp", quality=90)
-
 # ---------------------------------------------------------------- worlds
 worlds = Image.open(SRC / "worlds-sheet.png").convert("RGB")
 assert worlds.size == (1536, 1024), worlds.size

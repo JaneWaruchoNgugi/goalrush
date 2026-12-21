@@ -24,7 +24,7 @@ QA helper (dev builds only): `http://localhost:5173/?crash=1.5,8,30` plays those
   - *Stadium*: floodlight glows and sweeping beams, camera flashes in the stands, a moving crowd in the foreground, drifting clouds, and a stadium that sinks away as the ball climbs.
   - *Blue Sky*: three parallax cloud layers (near layers move faster), vertical cloud bob, a breathing sun with rotating rays, and floating light motes.
   - *Space*: twinkling 3-layer starfield, glowing drifting planets, an animated nebula, a rotating galaxy, tumbling asteroids, cosmic dust and shooting stars.
-- **Football**: frames from the supplied sprite sheet for the flame trail, plus a spinning ball cut-out on top. Spark and ember particles, and a glowing green trail along a cubic Bezier path.
+- **Football**: the flying ball and its flame are drawn straight from the supplied sprite sheet (frames 0-4, rotated to follow the path). Spark and ember particles, and a glowing green trail along a cubic Bezier path.
 - **Crash**: the ball freezes at its real on-screen position, then the 11-frame crash/explosion sprite sequence plays, with football fragments, fire sparks, smoke, a flash, a shockwave and screen shake.
 - **Audio**: all sounds are synthesised with Web Audio (no licensed files): launch, looping fire roar, milestones, cash-out, explosion, countdown and per-world ambience. Audio is off by default and has mute, ambience and volume controls.
 - Responsive from phones to wide desktops (on wide screens the panels sit beside the game), canvas scaled to the device pixel ratio, persisted settings and demo balance, and a reduced-motion option.
