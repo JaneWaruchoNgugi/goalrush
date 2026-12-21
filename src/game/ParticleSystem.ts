@@ -176,22 +176,6 @@ export class ParticleSystem {
       p.drag = 1.8
       p.sprite = Math.random() < 0.25 ? this.SPR_YELLOW : this.SPR_ORANGE
     }
-    // occasional wisp of smoke
-    if (Math.random() < dt * 10) {
-      const p = this.spawn()
-      p.kind = Kind.SMOKE
-      p.x = x + Math.cos(back) * radius * 1.8
-      p.y = y + Math.sin(back) * radius * 1.8
-      p.vx = Math.cos(back) * radius * 0.6
-      p.vy = -radius * 0.4
-      p.life = p.maxLife = 0.9 + Math.random() * 0.6
-      p.size = radius * 0.9
-      p.growth = radius * 1.6
-      p.sprite = this.SPR_SMOKE_LIGHT
-      p.drag = 0.6
-      p.rotation = Math.random() * Math.PI * 2
-      p.spin = (Math.random() - 0.5) * 0.8
-    }
   }
 
   /** Fire, smoke, sparks and football fragments bursting from (x, y). */

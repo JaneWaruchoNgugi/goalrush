@@ -49,6 +49,7 @@ export class GameRenderer {
   private spin = 0
   private ballPos: Point = { x: 0, y: 0 }
   private ballAngle = 0
+  private readonly hoverOffset: Point = { x: 0, y: 0 }
   private ballVisible = false
   /** True when the last drawn frame showed the ball in flight. */
   private wasFlying = false
@@ -179,14 +180,18 @@ export class GameRenderer {
     if (flying) {
       const u = Trajectory.progressFor(multiplier)
       this.trajectory.pointAt(u, this.scratch)
-      const hover = smoothstep(0.78, 1, u)
+      // once at the top, the ball hovers and bobs while the multiplier keeps climbing
+      const hover = smoothstep(0.85, 1, u)
       const flightTime = (now - (snap.flightStartedAt ?? now)) / 1000
-      this.ballPos.x = this.scratch.x + Math.sin(flightTime * 1.3) * r * 0.35 * hover
-      this.ballPos.y = this.scratch.y + Math.sin(flightTime * 2.1) * r * 0.45 * hover
-      this.ballAngle = this.trajectory.angleAt(u) * (1 - hover * 0.5) + Math.sin(flightTime * 2.1) * 0.12 * hover
+      this.hoverOffset.x = Math.sin(flightTime * 1.1) * w * 0.02 * hover
+      this.hoverOffset.y = Math.sin(flightTime * 2.2) * h * 0.045 * hover
+      this.ballPos.x = this.scratch.x + this.hoverOffset.x
+      this.ballPos.y = this.scratch.y + this.hoverOffset.y
+      // aim along the path, tilting with the bob while hovering
+      this.ballAngle = this.trajectory.angleAt(u) - Math.cos(flightTime * 2.2) * 0.25 * hover
       this.ballVisible = true
       this.wasFlying = true
-      this.drawTrail(ctx, u, 1, false)
+      this.drawTrail(ctx, u, 1, false, this.hoverOffset)
       this.particles.emitTrail(this.ballPos.x, this.ballPos.y, this.ballAngle, r, Math.log(multiplier), dt)
       this.particles.update(dt)
       this.particles.draw(ctx)
@@ -196,7 +201,9 @@ export class GameRenderer {
       const sinceCrash = now - this.crashSeenAt
       const fade = snap.phase === GamePhase.ROUND_COMPLETE ? Math.max(0, 1 - (now - this.phaseSeenAt) / 600) : 1
       const u = Trajectory.progressFor(snap.crashPoint ?? 1)
-      this.drawTrail(ctx, u, fade * Math.max(0.25, 1 - sinceCrash / 2500), true)
+      const end = this.trajectory.pointAt(u)
+      const off = this.crashPos ? { x: this.crashPos.x - end.x, y: this.crashPos.y - end.y } : { x: 0, y: 0 }
+      this.drawTrail(ctx, u, fade * Math.max(0.25, 1 - sinceCrash / 2500), true, off)
       this.particles.update(dt)
       this.particles.draw(ctx)
       this.drawExplosion(ctx, sinceCrash, r)
@@ -263,11 +270,19 @@ export class GameRenderer {
     return Math.max(20, Math.min(54, Math.min(this.width, this.height) * 0.06))
   }
 
-  private drawTrail(ctx: CanvasRenderingContext2D, u: number, alpha: number, crashed: boolean): void {
+  /** Glowing path from the launch spot to the ball; `offset` bends its end onto the hovering ball. */
+  private drawTrail(ctx: CanvasRenderingContext2D, u: number, alpha: number, crashed: boolean, offset: Point): void {
     if (u <= 0.001 || alpha <= 0) return
     const tr = this.trajectory
     const pts: Point[] = []
-    for (let i = 0; i <= TRAIL_SEGMENTS; i++) pts.push(tr.pointAt((u * i) / TRAIL_SEGMENTS))
+    for (let i = 0; i <= TRAIL_SEGMENTS; i++) {
+      const k = i / TRAIL_SEGMENTS
+      const p = tr.pointAt(u * k)
+      const bend = k * k
+      p.x += offset.x * bend
+      p.y += offset.y * bend
+      pts.push(p)
+    }
     const end = pts[pts.length - 1]
     const start = pts[0]
 
@@ -313,7 +328,7 @@ export class GameRenderer {
       core.addColorStop(1, 'rgba(255,190,40,1)')
     }
     ctx.strokeStyle = core
-    ctx.lineWidth = 4
+    ctx.lineWidth = 5
     ctx.stroke()
     ctx.restore()
   }

@@ -14,14 +14,16 @@ export class Trajectory {
   p3: Point = { x: 0, y: 0 }
 
   resize(width: number, height: number): void {
+    // Starts in the bottom-left corner and bends upwards like a rising
+    // multiplier graph, ending high on the right where the ball hovers.
     const portrait = height > width
-    const left = width * (portrait ? 0.1 : 0.08)
-    const right = width * (portrait ? 0.8 : 0.84)
-    const bottom = height * (portrait ? 0.86 : 0.86)
-    const top = height * (portrait ? 0.3 : 0.26)
+    const left = width * 0.045
+    const bottom = height * 0.93
+    const right = width * (portrait ? 0.78 : 0.8)
+    const top = height * (portrait ? 0.32 : 0.24)
     this.p0 = { x: left, y: bottom }
-    this.p1 = { x: left + (right - left) * 0.45, y: bottom - (bottom - top) * 0.04 }
-    this.p2 = { x: left + (right - left) * 0.75, y: bottom - (bottom - top) * 0.45 }
+    this.p1 = { x: left + (right - left) * 0.42, y: bottom - (bottom - top) * 0.08 }
+    this.p2 = { x: left + (right - left) * 0.72, y: bottom - (bottom - top) * 0.4 }
     this.p3 = { x: right, y: top }
   }
 
@@ -47,12 +49,13 @@ export class Trajectory {
   }
 
   /**
-   * How far along the curve the ball is for a multiplier. The ball covers most
-   * of the path by ~5x; after that the camera (background parallax) carries
-   * the sense of altitude.
+   * How far along the curve the ball is for a multiplier. The ball climbs
+   * steadily and reaches the top-right at about 2x; after that it hovers there
+   * while the camera (background parallax) carries the sense of altitude.
    */
   static progressFor(multiplier: number): number {
     if (multiplier <= 1) return 0
-    return 1 - Math.exp(-Math.log(multiplier) * 1.15)
+    const t = Math.min(1, (multiplier - 1) / 1.0)
+    return 1 - Math.pow(1 - t, 1.3)
   }
 }
