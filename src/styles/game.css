@@ -113,7 +113,7 @@ button:disabled {
 
 .game-header {
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 14px;
   padding: 8px 12px;
@@ -279,70 +279,6 @@ button:disabled {
   background: rgba(36, 60, 140, 0.8);
 }
 
-/* ------------------------------------------------------------------ theme selector */
-
-.theme-selector {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 6px;
-  border-radius: 14px;
-  background: rgba(3, 10, 30, 0.55);
-  border: 1px solid var(--panel-border);
-}
-
-.theme-selector__label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  color: var(--muted);
-  padding: 0 4px;
-}
-
-.theme-selector__option {
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 10px;
-  overflow: hidden;
-  background: none;
-  line-height: 0;
-  opacity: 0.7;
-  transition:
-    opacity 0.2s,
-    border-color 0.2s,
-    transform 0.2s var(--ease),
-    box-shadow 0.2s;
-}
-
-.theme-selector__option img {
-  width: 56px;
-  height: 36px;
-  object-fit: cover;
-}
-
-.theme-selector__option:hover {
-  opacity: 1;
-  transform: translateY(-1px);
-}
-
-.theme-selector__option.is-active {
-  opacity: 1;
-  border-color: var(--yellow);
-  box-shadow: 0 0 14px rgba(255, 210, 63, 0.55);
-}
-
-.theme-selector.is-compact {
-  padding: 3px;
-  gap: 4px;
-  background: rgba(3, 10, 30, 0.6);
-  backdrop-filter: blur(8px);
-}
-
-.theme-selector.is-compact img {
-  width: 42px;
-  height: 28px;
-}
-
 /* ------------------------------------------------------------------ layout */
 
 .layout {
@@ -368,13 +304,10 @@ button:disabled {
 .footer-row {
   grid-area: history;
   display: flex;
+  justify-content: center;
   gap: 10px;
   align-items: stretch;
   min-width: 0;
-}
-
-.footer-row .history-bar {
-  flex: 1;
 }
 
 .tagline {
@@ -400,10 +333,6 @@ button:disabled {
   font-style: normal;
   color: #ffd23f;
   text-shadow: 0 0 12px rgba(255, 200, 40, 0.8);
-}
-
-.history-bar__title-long {
-  display: inline;
 }
 
 /* floating cash-out on the stage */
@@ -500,12 +429,6 @@ button:disabled {
   pointer-events: auto;
 }
 
-.stage__themes-mobile {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  display: none;
-}
 
 .dot {
   width: 9px;
@@ -543,7 +466,7 @@ button:disabled {
 .multiplier {
   position: absolute;
   left: 50%;
-  top: 9%;
+  top: calc(9% + 34px);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -971,8 +894,8 @@ button:disabled {
 }
 
 .quick-stakes {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   margin-top: 8px;
 }
@@ -1005,6 +928,7 @@ button:disabled {
 .bet-panel__side {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 10px;
   padding-left: 14px;
   border-left: 1px solid var(--panel-border);
@@ -1226,58 +1150,82 @@ button:disabled {
 
 /* ------------------------------------------------------------------ history bar */
 
-.history-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 50px;
-  padding: 8px 12px;
-  border-radius: var(--radius);
-  background: var(--panel);
-  border: 1px solid var(--panel-border);
-  min-width: 0;
-}
-
-.history-bar__title {
+.odds-strip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 4;
   display: flex;
   align-items: center;
   gap: 6px;
-  flex: none;
-  color: var(--yellow);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 14px;
+  padding: 4px 4px 4px 6px;
+  border-radius: 999px;
+  background: rgba(3, 8, 26, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
 }
 
-.history-bar__list {
+.odds-strip__list {
+  flex: 1;
   display: flex;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
-  padding: 2px 0;
+  padding: 1px 0;
   list-style: none;
   overflow-x: auto;
-  scrollbar-width: thin;
-  scroll-snap-type: x proximity;
+  scrollbar-width: none;
   min-width: 0;
-  mask-image: linear-gradient(90deg, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, #000 88%, transparent);
 }
 
-.history-bar__list li {
-  scroll-snap-align: start;
-  animation: badge-in 0.4s var(--ease);
+.odds-strip__list::-webkit-scrollbar {
+  display: none;
+}
+
+.odds-strip__list li {
+  flex: none;
+}
+
+.odds-strip__list li.is-latest {
+  animation: badge-in 0.5s var(--ease);
+}
+
+.odds-strip .badge {
+  padding: 3px 10px;
+  font-size: 12.5px;
 }
 
 @keyframes badge-in {
   from {
     opacity: 0;
-    transform: translateX(-12px) scale(0.8);
+    transform: translateX(-14px) scale(0.7);
   }
 }
 
-.history-bar__empty {
+.odds-strip__empty {
+  padding: 3px 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
   white-space: nowrap;
+}
+
+.odds-strip__more {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--panel-border);
+  background: rgba(10, 20, 50, 0.8);
+  color: #fff;
+  cursor: pointer;
+}
+
+.odds-strip__more:hover {
+  border-color: rgba(57, 255, 136, 0.5);
 }
 
 .badge {
@@ -1334,7 +1282,7 @@ button.badge {
 
 .toasts {
   position: absolute;
-  top: 14px;
+  top: 52px;
   left: 12px;
   z-index: 5;
   display: flex;
@@ -1683,14 +1631,6 @@ button.badge {
   .game-header {
     grid-template-columns: auto 1fr auto;
   }
-
-  .game-header__themes {
-    display: none;
-  }
-
-  .stage__themes-mobile {
-    display: block;
-  }
 }
 
 @media (max-width: 900px) {
@@ -1729,12 +1669,12 @@ button.badge {
     padding: 6px 6px 10px;
   }
 
-  /* header: logo + balance, then sound/music/settings/history + theme picker */
+  /* header: logo + balance, then sound/music/settings/history */
   .game-header {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       'logo balance'
-      'actions themes';
+      'actions actions';
     gap: 8px 8px;
     padding: 8px;
   }
@@ -1770,41 +1710,6 @@ button.badge {
     gap: 5px;
   }
 
-  .game-header__themes {
-    grid-area: themes;
-    display: block;
-    justify-self: end;
-  }
-
-  .game-header__themes .theme-selector {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
-    padding: 4px 6px 6px;
-  }
-
-  .game-header__themes .theme-selector__label {
-    padding: 0 2px;
-    font-size: 10px;
-  }
-
-  .game-header__themes .theme-selector__option img {
-    width: 34px;
-    height: 24px;
-  }
-
-  .game-header__themes .theme-selector {
-    display: grid;
-    grid-template-columns: repeat(3, auto);
-  }
-
-  .game-header__themes .theme-selector__label {
-    grid-column: 1 / -1;
-  }
-
-  .stage__themes-mobile {
-    display: none;
-  }
 
   .icon-btn {
     width: 34px;
@@ -1850,7 +1755,7 @@ button.badge {
   }
 
   .multiplier {
-    top: 11%;
+    top: calc(8% + 34px);
   }
 
   .multiplier__value {
@@ -1950,7 +1855,6 @@ button.badge {
   .quick-stakes {
     gap: 4px;
     margin-top: 5px;
-    flex-wrap: nowrap;
   }
 
   .chip {
@@ -1959,10 +1863,6 @@ button.badge {
     height: 26px;
     padding: 0 2px;
     font-size: 11.5px;
-  }
-
-  .chip--double {
-    display: none;
   }
 
   .bet-panel__side {
@@ -2067,19 +1967,10 @@ button.badge {
     min-height: 12px;
   }
 
-  /* recent multipliers + tagline */
+  /* tagline */
   .footer-row {
     flex-direction: column;
     gap: 8px;
-  }
-
-  .history-bar {
-    padding: 6px 10px;
-    min-height: 46px;
-  }
-
-  .history-bar__title-long {
-    display: none;
   }
 
   .tagline {
@@ -2093,7 +1984,7 @@ button.badge {
   }
 
   .toasts {
-    top: 8px;
+    top: 46px;
     left: 8px;
   }
 

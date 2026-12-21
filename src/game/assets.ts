@@ -104,5 +104,5 @@ export const FOOTBALL_SHEET = {
   ] as ReadonlyArray<readonly [number, number]>,
 } as const
 
-export const THEMES = ['stadium', 'sky', 'space'] as const
-export type ThemeId = (typeof THEMES)[number]
+/** The legs of the journey, used to pick the ambience. */
+export type WorldId = 'stadium' | 'sky' | 'space'

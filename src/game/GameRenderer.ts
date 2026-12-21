@@ -1,8 +1,5 @@
-import { BALL_SPIN, FLAME_SHEET, FOOTBALL_SHEET, type GameAssets, type ThemeId } from './assets'
-import { SkyBackground } from './backgrounds/SkyBackground'
-import { SpaceBackground } from './backgrounds/SpaceBackground'
-import { StadiumBackground } from './backgrounds/StadiumBackground'
-import type { WorldBackground } from './backgrounds/common'
+import { BALL_SPIN, FLAME_SHEET, FOOTBALL_SHEET, type GameAssets, type WorldId } from './assets'
+import { JourneyBackground } from './backgrounds/JourneyBackground'
 import { GamePhase, type EngineEvent, type GameEngineApi } from './GameState'
 import { CoinBurst } from './CoinBurst'
 import { FireTrail } from './FireTrail'
@@ -10,12 +7,13 @@ import { makeGlowSprite, ParticleSystem } from './ParticleSystem'
 import { SpriteAnimation, SpriteSheet } from './SpriteAnimator'
 import { Trajectory, type Point } from './Trajectory'
 
-const THEME_FADE_MS = 900
 const TRAIL_SEGMENTS = 64
 
 export interface RendererOptions {
   reducedMotion?: boolean
   showFps?: boolean
+  /** Called when the journey moves into another world (for ambience). */
+  onWorldChange?: (world: WorldId) => void
 }
 
 /**
@@ -37,10 +35,8 @@ export class GameRenderer {
   private readonly emberGlow = makeGlowSprite(128, 'rgba(255,140,40,0.9)', 'rgba(200,50,10,0.35)')
   private readonly greenGlow = makeGlowSprite(128, 'rgba(200,255,210,1)', 'rgba(40,255,120,0.4)')
 
-  private readonly backgrounds = new Map<ThemeId, WorldBackground>()
-  private theme: ThemeId = 'stadium'
-  private previousTheme: ThemeId | null = null
-  private themeChangedAt = 0
+  private readonly background: JourneyBackground
+  private world: WorldId = 'stadium'
 
   private width = 0
   private height = 0
@@ -67,7 +63,7 @@ export class GameRenderer {
   private lastPhase: GamePhase | null = null
   private readonly scratch: Point = { x: 0, y: 0 }
   private readonly unsubscribe: () => void
-  private options: Required<RendererOptions>
+  private options: Required<Omit<RendererOptions, 'onWorldChange'>> & Pick<RendererOptions, 'onWorldChange'>
   private fps = 60
   private fpsAccum = 0
   private fpsFrames = 0
@@ -80,6 +76,7 @@ export class GameRenderer {
     this.engine = engine
     this.assets = assets
     this.options = { reducedMotion: false, showFps: false, ...options }
+    this.background = new JourneyBackground(assets)
     this.sheet = new SpriteSheet(
       assets.footballSheet,
       FOOTBALL_SHEET.frameWidth,
@@ -95,15 +92,6 @@ export class GameRenderer {
     this.options = { ...this.options, ...options }
   }
 
-  setTheme(theme: ThemeId): void {
-    if (theme === this.theme) return
-    this.previousTheme = this.theme
-    this.theme = theme
-    this.themeChangedAt = performance.now()
-    const bg = this.getBackground(theme)
-    bg.resize(this.width, this.height, this.dpr)
-  }
-
   resize(cssWidth: number, cssHeight: number, devicePixelRatio: number): void {
     const dpr = Math.min(2, Math.max(1, devicePixelRatio || 1))
     const w = Math.max(1, Math.round(cssWidth))
@@ -115,7 +103,7 @@ export class GameRenderer {
     this.canvas.width = Math.round(w * dpr)
     this.canvas.height = Math.round(h * dpr)
     this.trajectory.resize(w, h)
-    for (const bg of this.backgrounds.values()) bg.resize(w, h, dpr)
+    this.background.resize(w, h, dpr)
     if (this.crashPos) {
       // keep an explosion that is playing inside the new bounds
       this.crashPos = { x: Math.min(this.crashPos.x, w), y: Math.min(this.crashPos.y, h) }
@@ -142,7 +130,6 @@ export class GameRenderer {
     this.stop()
     this.unsubscribe()
     this.particles.clear()
-    this.backgrounds.clear()
   }
 
   /** Render a single frame at `now` (also used by tests). */
@@ -178,7 +165,7 @@ export class GameRenderer {
       ctx.translate((Math.random() - 0.5) * 14 * k, (Math.random() - 0.5) * 14 * k)
     }
 
-    this.drawBackground(ctx, now, time, dt, w, h)
+    this.drawBackground(ctx, time, dt, w, h)
 
     const r = this.ballRadius()
 
@@ -257,30 +244,12 @@ export class GameRenderer {
 
   // ---------------------------------------------------------------- pieces
 
-  private getBackground(theme: ThemeId): WorldBackground {
-    let bg = this.backgrounds.get(theme)
-    if (!bg) {
-      bg = theme === 'stadium' ? new StadiumBackground(this.assets) : theme === 'sky' ? new SkyBackground(this.assets) : new SpaceBackground(this.assets)
-      bg.resize(this.width, this.height, this.dpr)
-      this.backgrounds.set(theme, bg)
-    }
-    return bg
-  }
-
-  private drawBackground(ctx: CanvasRenderingContext2D, now: number, time: number, dt: number, w: number, h: number): void {
-    const frame = { time, dt, depth: this.depth, width: w, height: h }
-    const current = this.getBackground(this.theme)
-    const fadeT = this.previousTheme ? (now - this.themeChangedAt) / THEME_FADE_MS : 1
-    current.draw(ctx, frame)
-    if (this.previousTheme && fadeT < 1) {
-      ctx.save()
-      ctx.globalAlpha = 1 - smoothstep(0, 1, fadeT)
-      // draw the outgoing world into a layer-less alpha pass
-      this.getBackground(this.previousTheme).draw(ctx, frame)
-      ctx.restore()
-      ctx.globalAlpha = 1
-    } else if (this.previousTheme) {
-      this.previousTheme = null
+  private drawBackground(ctx: CanvasRenderingContext2D, time: number, dt: number, w: number, h: number): void {
+    this.background.draw(ctx, { time, dt, depth: this.depth, width: w, height: h })
+    const world = this.background.worldAt(this.depth)
+    if (world !== this.world) {
+      this.world = world
+      this.options.onWorldChange?.(world)
     }
   }
 
@@ -306,18 +275,6 @@ export class GameRenderer {
 
     ctx.save()
     ctx.globalAlpha = alpha
-    // area under the curve
-    const area = ctx.createLinearGradient(0, end.y, 0, start.y)
-    area.addColorStop(0, crashed ? 'rgba(255,60,60,0.22)' : 'rgba(57,255,136,0.22)')
-    area.addColorStop(1, 'rgba(57,255,136,0)')
-    ctx.beginPath()
-    ctx.moveTo(start.x, start.y)
-    for (const p of pts) ctx.lineTo(p.x, p.y)
-    ctx.lineTo(end.x, start.y)
-    ctx.closePath()
-    ctx.fillStyle = area
-    ctx.fill()
-
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
     const path = () => {

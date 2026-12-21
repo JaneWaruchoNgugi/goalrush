@@ -5,7 +5,6 @@ import { useEngineState, useGameEngine } from '../hooks/useGameEngine'
 import { settingsStore, uiStore, useStore, pushToast } from '../store/gameStore'
 import { formatMoney, multiplierTier } from '../utils/format'
 import { CloseIcon } from './icons'
-import { ThemeSelector } from './ThemeSelector'
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -162,10 +161,6 @@ export function SettingsModal() {
             />
             <output>{Math.round(settings.volume * 100)}%</output>
           </label>
-        </section>
-        <section>
-          <h3>World</h3>
-          <ThemeSelector />
         </section>
         <section>
           <h3>Display</h3>

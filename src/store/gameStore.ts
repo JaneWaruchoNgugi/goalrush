@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from 'react'
-import { THEMES, type ThemeId } from '../game/assets'
 
 /** Minimal external store: React components subscribe to slices with selectors. */
 export interface Store<T> {
@@ -49,7 +48,6 @@ export function useStore<T, S>(store: Store<T>, selector: (s: T) => S): S {
 // ------------------------------------------------------------------ settings
 
 export interface SettingsState {
-  theme: ThemeId
   soundOn: boolean
   ambienceOn: boolean
   volume: number
@@ -61,10 +59,9 @@ const prefersReducedMotion =
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export const settingsStore = createStore<SettingsState>(
-  { theme: 'stadium', soundOn: false, ambienceOn: true, volume: 0.7, reducedMotion: prefersReducedMotion, showFps: false },
+  { soundOn: false, ambienceOn: true, volume: 0.7, reducedMotion: prefersReducedMotion, showFps: false },
   'goalrush.settings.v1',
 )
-if (!THEMES.includes(settingsStore.get().theme)) settingsStore.set({ theme: 'stadium' })
 
 // ------------------------------------------------------------------ transient UI
 

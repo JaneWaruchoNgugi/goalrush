@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { GameCanvas } from './components/GameCanvas'
 import { GameControls } from './components/GameControls'
 import { GameHeader } from './components/GameHeader'
-import { GameHistory } from './components/GameHistory'
 import { BallIcon } from './components/icons'
 import { HistoryModal, SettingsModal } from './components/Modals'
 import { AudioManager } from './game/AudioManager'
@@ -64,7 +63,6 @@ export default function App() {
       const s = settingsStore.get()
       audio.setVolume(s.volume)
       audio.setAmbienceEnabled(s.ambienceOn)
-      audio.setTheme(s.theme)
       audio.setEnabled(s.soundOn && audioUnlocked)
     }
     let audioUnlocked = false
@@ -105,7 +103,6 @@ export default function App() {
           <GameCanvas assets={assets} />
           <GameControls />
           <div className="footer-row">
-            <GameHistory />
             <div className="tagline">
               <span className="tagline__star" aria-hidden>
                 ★

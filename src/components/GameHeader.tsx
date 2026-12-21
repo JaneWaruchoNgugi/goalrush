@@ -4,7 +4,6 @@ import { LIMITS } from '../game/GameState'
 import { settingsStore, uiStore, useStore, pushToast } from '../store/gameStore'
 import { formatMoney } from '../utils/format'
 import { BallIcon, CoinIcon, HistoryIcon, MusicIcon, PlusIcon, SettingsIcon, SoundOffIcon, SoundOnIcon } from './icons'
-import { ThemeSelector } from './ThemeSelector'
 
 function Logo() {
   return (
@@ -112,9 +111,6 @@ export function GameHeader() {
           <span>History</span>
         </button>
       </nav>
-      <div className="game-header__themes">
-        <ThemeSelector />
-      </div>
     </header>
   )
 }

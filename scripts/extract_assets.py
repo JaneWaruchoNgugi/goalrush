@@ -8,7 +8,6 @@ Inputs (design-assets/):
 Outputs (src/assets/):
   football/football-sheet.webp   the sprite sheet, re-encoded (frames unchanged)
   backgrounds/*.webp             backdrop panels and keyed layers (clouds, crowd, planets)
-  backgrounds/thumb-*.webp       theme selector thumbnails
 
 Run:  python3 scripts/extract_assets.py      (needs Pillow + numpy)
 """
@@ -77,12 +76,6 @@ OPAQUE = {
 }
 for name, box in OPAQUE.items():
     Image.fromarray(crop(box).astype(np.uint8)).save(OUT / "backgrounds" / f"{name}.webp", "WEBP", quality=88, method=4)
-
-# theme thumbnails
-for name, box in {"stadium": OPAQUE["stadium"], "sky": OPAQUE["sky"], "space": OPAQUE["space"]}.items():
-    im = Image.fromarray(crop(box).astype(np.uint8))
-    im.thumbnail((160, 100))
-    im.save(OUT / "backgrounds" / f"thumb-{name}.webp", "WEBP", quality=85)
 
 # clouds keyed out of the blue sky strips
 CLOUDS = {

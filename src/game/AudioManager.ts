@@ -1,4 +1,4 @@
-import type { ThemeId } from './assets'
+import type { WorldId } from './assets'
 import type { EngineEvent, GameEngineApi } from './GameState'
 import { GamePhase } from './GameState'
 
@@ -16,7 +16,7 @@ export class AudioManager {
 
   private fire: { src: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode } | null = null
   private ambience: { stop: () => void } | null = null
-  private theme: ThemeId = 'stadium'
+  private theme: WorldId = 'stadium'
 
   private enabled = false
   private ambienceEnabled = true
@@ -76,7 +76,8 @@ export class AudioManager {
     this.ramp(this.ambienceBus, on ? 0.5 : 0)
   }
 
-  setTheme(theme: ThemeId): void {
+  /** Switch the ambience to the world the journey is in. */
+  setWorld(theme: WorldId): void {
     if (theme === this.theme) return
     this.theme = theme
     if (this.ctx) this.startAmbience()

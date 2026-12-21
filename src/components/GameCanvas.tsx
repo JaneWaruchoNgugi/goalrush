@@ -4,12 +4,12 @@ import { formatMoney } from '../utils/format'
 import type { GameAssets } from '../game/assets'
 import { GameRenderer } from '../game/GameRenderer'
 import { GamePhase } from '../game/GameState'
-import { useEngineState, useFrame, useGameEngine } from '../hooks/useGameEngine'
+import { useEngineState, useFrame, useGameEngine, useGameServices } from '../hooks/useGameEngine'
 import { settingsStore } from '../store/gameStore'
 import { Toasts } from './Modals'
 import { MultiplierDisplay } from './MultiplierDisplay'
-import { ThemeSelector } from './ThemeSelector'
 import { CashOutCelebration } from './CashOutCelebration'
+import { GameHistory } from './GameHistory'
 
 function CrashNotification() {
   const phase = useEngineState((s) => s.phase)
@@ -57,6 +57,7 @@ function StageCashOut() {
 /** The animated stage: canvas renderer plus lightweight DOM overlays. */
 export function GameCanvas({ assets }: { assets: GameAssets }) {
   const engine = useGameEngine()
+  const { audio } = useGameServices()
   const phase = useEngineState((s) => s.phase)
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -65,8 +66,11 @@ export function GameCanvas({ assets }: { assets: GameAssets }) {
     const canvas = canvasRef.current!
     const wrap = wrapRef.current!
     const s = settingsStore.get()
-    const renderer = new GameRenderer(canvas, engine, assets, { reducedMotion: s.reducedMotion, showFps: s.showFps })
-    renderer.setTheme(s.theme)
+    const renderer = new GameRenderer(canvas, engine, assets, {
+      reducedMotion: s.reducedMotion,
+      showFps: s.showFps,
+      onWorldChange: (world) => audio.setWorld(world),
+    })
     const measure = () => {
       const rect = wrap.getBoundingClientRect()
       renderer.resize(rect.width, rect.height, window.devicePixelRatio)
@@ -78,7 +82,6 @@ export function GameCanvas({ assets }: { assets: GameAssets }) {
     renderer.start()
     const unsub = settingsStore.subscribe(() => {
       const st = settingsStore.get()
-      renderer.setTheme(st.theme)
       renderer.setOptions({ reducedMotion: st.reducedMotion, showFps: st.showFps })
     })
     return () => {
@@ -87,7 +90,7 @@ export function GameCanvas({ assets }: { assets: GameAssets }) {
       window.removeEventListener('resize', measure)
       renderer.dispose()
     }
-  }, [engine, assets])
+  }, [engine, assets, audio])
 
   return (
     <section className="stage" aria-label="Game area" data-phase={phase}>
@@ -95,9 +98,7 @@ export function GameCanvas({ assets }: { assets: GameAssets }) {
         <canvas ref={canvasRef} className="stage__canvas" aria-hidden="true" />
       </div>
       <div className="stage__overlay">
-        <div className="stage__themes-mobile">
-          <ThemeSelector compact />
-        </div>
+        <GameHistory />
         <MultiplierDisplay />
         <CrashNotification />
         <CashOutCelebration />

@@ -5,25 +5,15 @@ import { useEngineState, useFrame, useGameEngine } from '../hooks/useGameEngine'
 import { formatMoney } from '../utils/format'
 import { MinusIcon, PlusIcon } from './icons'
 
-const QUICK: Record<SlotId, number[]> = {
-  0: [50, 100, 200, 500],
-  1: [100, 250, 500, 1000],
-}
+/** Stake shortcuts, the same on both slips. */
+const QUICK = [10, 20, 50, 100, 200, 300, 500]
+const DEFAULT_STAKE: Record<SlotId, number> = { 0: 100, 1: 200 }
 
 function step(value: number): number {
   if (value < 100) return 10
   if (value < 1000) return 50
   if (value < 10000) return 500
   return 1000
-}
-
-const STATUS_TEXT: Record<BetStatus, string> = {
-  IDLE: 'Ready',
-  PENDING: 'Bet placed',
-  QUEUED: 'Next round',
-  ACTIVE: 'In play',
-  CASHED_OUT: 'Cashed out',
-  LOST: 'Lost',
 }
 
 interface Props {
@@ -39,12 +29,11 @@ export const BettingPanel = memo(function BettingPanel({ slot, accent }: Props) 
   const balance = useEngineState((s) => s.balance)
   const currency = useEngineState((s) => s.currency)
 
-  const [stakeText, setStakeText] = useState(String(bet.stake || QUICK[slot][1]))
+  const [stakeText, setStakeText] = useState(String(bet.stake || DEFAULT_STAKE[slot]))
   const [autoOn, setAutoOn] = useState(bet.autoCashOut !== null)
   const [autoText, setAutoText] = useState(bet.autoCashOut ? bet.autoCashOut.toFixed(2) : '2.00')
   const [error, setError] = useState<string | null>(null)
   const liveRef = useRef<HTMLSpanElement>(null)
-  const potentialRef = useRef<HTMLSpanElement>(null)
 
   const stake = Number(stakeText)
   const autoValue = Number(autoText)
@@ -76,7 +65,6 @@ export const BettingPanel = memo(function BettingPanel({ slot, accent }: Props) 
     const m = engine.getMultiplier(now)
     const value = formatMoney(floor2(bet.stake * floor2(m)), currency)
     if (liveRef.current) liveRef.current.textContent = value
-    if (potentialRef.current) potentialRef.current.textContent = value
   }, active)
 
   const setStake = (v: number) => {
@@ -118,23 +106,9 @@ export const BettingPanel = memo(function BettingPanel({ slot, accent }: Props) 
     primaryKind = 'bet'
   }
 
-  const reference = autoOn && autoValue >= LIMITS.minAutoCashOut ? autoValue : 2
-  const displayStake = locked ? bet.stake : stakeValid ? stake : 0
 
   return (
     <section className={`bet-panel bet-panel--${accent} status-${bet.status.toLowerCase()}`} aria-label={`Bet ${slot + 1}`}>
-      <header className="bet-panel__head">
-        <span className="bet-panel__tab">Bet {slot + 1}</span>
-        <span className="bet-panel__status">
-          <span className="dot" />
-          {bet.status === BetStatus.CASHED_OUT && bet.cashOutMultiplier
-            ? `Won ${formatMoney(bet.payout ?? 0, currency)} @ ${bet.cashOutMultiplier.toFixed(2)}x`
-            : bet.status === BetStatus.LOST
-              ? `Lost ${formatMoney(bet.stake, currency)}`
-              : STATUS_TEXT[bet.status]}
-        </span>
-      </header>
-
       <div className="bet-panel__body">
         <div className="bet-panel__stake">
           <label className="field-label" htmlFor={`stake-${slot}`}>
@@ -159,7 +133,7 @@ export const BettingPanel = memo(function BettingPanel({ slot, accent }: Props) 
             </button>
           </div>
           <div className="quick-stakes">
-            {QUICK[slot].map((q) => (
+            {QUICK.map((q) => (
               <button key={q} type="button" className={`chip${!locked && stake === q ? ' is-active' : ''}`} disabled={locked} onClick={() => setStakeText(String(q))}>
                 {q >= 1000 ? `${q / 1000}K` : q}
               </button>
@@ -171,17 +145,6 @@ export const BettingPanel = memo(function BettingPanel({ slot, accent }: Props) 
         </div>
 
         <div className="bet-panel__side">
-          <div className="potential">
-            <span className="field-label">{active ? 'Cash out now' : 'Potential win'}</span>
-            {active ? (
-              <span key="live" ref={potentialRef} className="potential__value is-live">
-                {formatMoney(bet.stake, currency)}
-              </span>
-            ) : (
-              <span key="static" className="potential__value">{formatMoney(floor2(displayStake * reference), currency)}</span>
-            )}
-            {!active && <span className="potential__hint">at {reference.toFixed(2)}x</span>}
-          </div>
           <div className={`auto${autoOn ? ' is-on' : ''}`}>
             <label className="switch">
               <input type="checkbox" checked={autoOn} onChange={(e) => setAutoOn(e.target.checked)} disabled={active} />
