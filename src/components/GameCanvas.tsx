@@ -11,35 +11,6 @@ import { MultiplierDisplay } from './MultiplierDisplay'
 import { ThemeSelector } from './ThemeSelector'
 import { CashOutCelebration } from './CashOutCelebration'
 
-const PHASE_LABEL: Record<GamePhase, string> = {
-  WAITING: 'Betting open',
-  COUNTDOWN: 'Kick-off',
-  FLYING: 'In flight',
-  CASHED_OUT: 'In flight',
-  CRASHED: 'Exploded',
-  ROUND_COMPLETE: 'Round over',
-}
-
-function RoundStatus() {
-  const phase = useEngineState((s) => s.phase)
-  const roundId = useEngineState((s) => s.roundId)
-  const hash = useEngineState((s) => s.roundHash)
-  return (
-    <div className="round-status">
-      <div className={`round-status__pill phase-${phase.toLowerCase()}`}>
-        <span className="dot" />
-        <span>Round #{roundId}</span>
-        <span className="round-status__phase">{PHASE_LABEL[phase]}</span>
-      </div>
-      {hash && (
-        <div className="round-status__hash" title={`Round hash (SHA-256 of the seed): ${hash}`}>
-          Hash {hash.slice(0, 10)}…
-        </div>
-      )}
-    </div>
-  )
-}
-
 function CrashNotification() {
   const phase = useEngineState((s) => s.phase)
   const crashPoint = useEngineState((s) => s.crashPoint)
@@ -86,6 +57,7 @@ function StageCashOut() {
 /** The animated stage: canvas renderer plus lightweight DOM overlays. */
 export function GameCanvas({ assets }: { assets: GameAssets }) {
   const engine = useGameEngine()
+  const phase = useEngineState((s) => s.phase)
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
@@ -118,12 +90,11 @@ export function GameCanvas({ assets }: { assets: GameAssets }) {
   }, [engine, assets])
 
   return (
-    <section className="stage" aria-label="Game area">
+    <section className="stage" aria-label="Game area" data-phase={phase}>
       <div ref={wrapRef} className="stage__canvas-wrap">
         <canvas ref={canvasRef} className="stage__canvas" aria-hidden="true" />
       </div>
       <div className="stage__overlay">
-        <RoundStatus />
         <div className="stage__themes-mobile">
           <ThemeSelector compact />
         </div>

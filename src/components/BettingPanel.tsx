@@ -186,7 +186,9 @@ export const BettingPanel = memo(function BettingPanel({ slot, accent }: Props) 
             <label className="switch">
               <input type="checkbox" checked={autoOn} onChange={(e) => setAutoOn(e.target.checked)} disabled={active} />
               <span className="switch__track" />
-              <span className="switch__text">Auto cash-out</span>
+              <span className="switch__text">
+                Auto<span className="switch__text-more"> cash-out</span>
+              </span>
             </label>
             <div className="auto__input">
               <input

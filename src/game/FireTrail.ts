@@ -99,7 +99,7 @@ export class FireTrail {
       const p = this.pool[this.cursor]
       this.cursor = (this.cursor + 1) % this.pool.length
       // spawn on the back half of the ball's surface, biased to the centre line
-      const spread = (Math.random() + Math.random() - 1) * 1.25
+      const spread = (Math.random() + Math.random() - 1) * 0.95
       const a = back + spread
       const rr = r * (0.55 + Math.random() * 0.4)
       p.alive = true

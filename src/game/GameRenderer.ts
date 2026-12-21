@@ -385,6 +385,11 @@ export class GameRenderer {
     ctx.save()
     ctx.translate(x, y)
     ctx.rotate(this.ballAngle)
+    // the fire only ever burns behind the ball: nothing past its centre line
+    // towards the direction of travel
+    ctx.beginPath()
+    ctx.rect(-r * 40, -r * 20, r * 40 - r * 0.15, r * 40)
+    ctx.clip()
     ctx.scale(k * stretch, k)
     ctx.globalAlpha = alpha
     ctx.drawImage(img, sx, sy, F.frameW, F.frameH, -F.headX, -F.headY, F.frameW, F.frameH)
