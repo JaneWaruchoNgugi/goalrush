@@ -13,18 +13,6 @@ interface Planet {
   spin: number
 }
 
-interface Asteroid {
-  sprite: number
-  x: number
-  y: number
-  size: number
-  vx: number
-  vy: number
-  rot: number
-  spin: number
-  layer: number
-}
-
 interface ShootingStar {
   x: number
   y: number
@@ -37,7 +25,7 @@ interface ShootingStar {
 /**
  * World 3: deep space. Painted space backdrop with slow pan, animated nebula
  * and a rotating galaxy, three twinkling star layers, glowing planets that
- * drift, tumbling asteroids, cosmic dust and occasional shooting stars.
+ * drift, cosmic dust and occasional shooting stars.
  * Altitude pushes everything past the camera with parallax.
  */
 export class SpaceBackground implements WorldBackground {
@@ -45,12 +33,11 @@ export class SpaceBackground implements WorldBackground {
   private readonly stars = new Starfield(42, 1.2)
   private readonly dust = new Motes(9, 60, 'rgba(240,200,255,1)', 'rgba(140,90,255,0.4)')
   private readonly planets: Planet[]
-  private readonly asteroids: Asteroid[] = []
-  private readonly asteroidSprites: HTMLCanvasElement[] = []
   private readonly shooting: ShootingStar[] = []
   private readonly glowSprites = new Map<string, CanvasImageSource>()
   private galaxy: HTMLCanvasElement | null = null
   private nebula: HTMLCanvasElement | null = null
+  private backdrop: HTMLCanvasElement | null = null
   private nextShootingStar = 2
   private readonly rand = rng(1234)
 
@@ -65,26 +52,26 @@ export class SpaceBackground implements WorldBackground {
     for (const p of this.planets) {
       if (!this.glowSprites.has(p.glow)) this.glowSprites.set(p.glow, makeGlowSprite(128, p.glow, p.glow.replace(/[\d.]+\)$/, '0.18)')))
     }
-    for (let i = 0; i < 6; i++) this.asteroidSprites.push(makeAsteroid(64, 900 + i * 131))
-    const r = this.rand
-    for (let i = 0; i < 16; i++) {
-      const layer = i < 9 ? 0 : i < 14 ? 1 : 2
-      this.asteroids.push({
-        sprite: i % 6,
-        x: r(),
-        y: r(),
-        size: (0.012 + r() * 0.02) * (1 + layer * 1.1),
-        vx: -(0.004 + r() * 0.01) * (1 + layer),
-        vy: (0.002 + r() * 0.006) * (1 + layer * 0.5),
-        rot: r() * Math.PI * 2,
-        spin: (r() - 0.5) * (0.6 + layer * 0.5),
-        layer,
-      })
-    }
   }
 
   resize(width: number, height: number): void {
     this.stars.resize(width, height)
+    if (!this.backdrop) {
+      // the painted backdrop has asteroids in its lower part: fade that into
+      // deep space so only the planets, galaxy and stars remain
+      const src = this.a.space
+      const [c, g] = createLayer(src.width, src.height)
+      g.drawImage(src, 0, 0)
+      g.globalCompositeOperation = 'destination-in'
+      const fade = g.createLinearGradient(0, 0, 0, src.height)
+      fade.addColorStop(0, 'rgba(0,0,0,1)')
+      fade.addColorStop(0.52, 'rgba(0,0,0,1)')
+      fade.addColorStop(0.66, 'rgba(0,0,0,0.25)')
+      fade.addColorStop(0.74, 'rgba(0,0,0,0)')
+      g.fillStyle = fade
+      g.fillRect(0, 0, src.width, src.height)
+      this.backdrop = c
+    }
     if (!this.galaxy) {
       // galaxy with a radial mask so it can rotate without showing its rectangle
       const src = this.a.galaxy
@@ -126,12 +113,17 @@ export class SpaceBackground implements WorldBackground {
     const scrollY = depth * h * 0.5
     const scrollX = depth * w * 0.08
 
-    ctx.fillStyle = '#03030f'
+    // deep-space base that the faded backdrop blends into
+    const base = ctx.createLinearGradient(0, 0, 0, h)
+    base.addColorStop(0, '#060a2a')
+    base.addColorStop(0.6, '#120a3a')
+    base.addColorStop(1, '#05041a')
+    ctx.fillStyle = base
     ctx.fillRect(0, 0, w, h)
 
     // painted backdrop: slow pan + breathing zoom
     ctx.globalAlpha = 0.92
-    drawCover(ctx, this.a.space, w, h, 1.18 + Math.sin(time * 0.04) * 0.02, Math.sin(time * 0.02) * w * 0.03 - Math.min(depth, 5) * w * 0.01, Math.min(depth, 5) * h * 0.02)
+    drawCover(ctx, this.backdrop!, w, h, 1.18 + Math.sin(time * 0.04) * 0.02, Math.sin(time * 0.02) * w * 0.03 - Math.min(depth, 5) * w * 0.01, Math.min(depth, 5) * h * 0.02)
     ctx.globalAlpha = 1
 
     // nebula clouds moving softly
@@ -180,20 +172,6 @@ export class SpaceBackground implements WorldBackground {
 
     this.dust.draw(ctx, f, scrollY * 0.8, 0.8)
 
-    // asteroids
-    for (const a of this.asteroids) {
-      const size = min * a.size * 2
-      const par = 0.6 + a.layer * 0.6
-      const x = wrap(a.x * w + time * a.vx * w - scrollX * par, -size, w + size)
-      const y = wrap(a.y * h + time * a.vy * h + scrollY * par, -size, h + size)
-      ctx.save()
-      ctx.translate(x, y)
-      ctx.rotate(a.rot + time * a.spin)
-      ctx.globalAlpha = a.layer === 0 ? 0.65 : 1
-      ctx.drawImage(this.asteroidSprites[a.sprite], -size / 2, -size / 2, size, size)
-      ctx.restore()
-    }
-
     this.drawShootingStars(ctx, w, h, dt)
   }
 
@@ -234,44 +212,4 @@ export class SpaceBackground implements WorldBackground {
     }
     ctx.restore()
   }
-}
-
-function makeAsteroid(size: number, seed: number): HTMLCanvasElement {
-  const [c, g] = createLayer(size, size)
-  const r = rng(seed)
-  const cx = size / 2
-  const pts: [number, number][] = []
-  const n = 9 + Math.floor(r() * 4)
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2
-    const rr = size * (0.32 + r() * 0.14)
-    pts.push([cx + Math.cos(a) * rr, cx + Math.sin(a) * rr])
-  }
-  g.beginPath()
-  pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
-  g.closePath()
-  const shade = g.createRadialGradient(cx - size * 0.15, cx - size * 0.15, size * 0.05, cx, cx, size * 0.5)
-  shade.addColorStop(0, '#8d7f8f')
-  shade.addColorStop(0.6, '#4a4255')
-  shade.addColorStop(1, '#1d1a26')
-  g.fillStyle = shade
-  g.fill()
-  g.lineWidth = 1.5
-  g.strokeStyle = 'rgba(10,8,20,0.9)'
-  g.stroke()
-  // craters
-  for (let i = 0; i < 4; i++) {
-    g.beginPath()
-    g.arc(cx + (r() - 0.5) * size * 0.4, cx + (r() - 0.5) * size * 0.4, size * (0.03 + r() * 0.05), 0, Math.PI * 2)
-    g.fillStyle = 'rgba(20,16,30,0.55)'
-    g.fill()
-  }
-  // rim light
-  g.globalCompositeOperation = 'source-atop'
-  const rim = g.createLinearGradient(0, 0, size, size)
-  rim.addColorStop(0, 'rgba(170,140,255,0.35)')
-  rim.addColorStop(0.5, 'rgba(0,0,0,0)')
-  g.fillStyle = rim
-  g.fillRect(0, 0, size, size)
-  return c
 }

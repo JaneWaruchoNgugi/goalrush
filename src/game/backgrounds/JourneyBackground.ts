@@ -32,18 +32,21 @@ interface Leg {
   id: WorldId
 }
 
-// ln(multiplier) thresholds: clouds from ~1.35x, Moon from ~2.2x, planets from ~5.2x
-const CLOUDS = [0.3, 0.47]
-const MOON = [0.8, 1.1]
-const PLANETS = [1.65, 1.95]
+// ln(multiplier) windows for each change of scene (about 3-4 s of flight each):
+// clouds around 1.3x-1.75x, Moon around 2.1x-3.2x, planets around 4.9x-7.5x
+const CLOUDS = [0.26, 0.56]
+const MOON = [0.74, 1.16]
+const PLANETS = [1.58, 2.02]
 
 export class JourneyBackground implements WorldBackground {
   private readonly legs: Leg[]
   private layer: HTMLCanvasElement | null = null
   private layerCtx: CanvasRenderingContext2D | null = null
   private dpr = 1
+  private readonly transitions: Transitions
 
   constructor(assets: GameAssets) {
+    this.transitions = new Transitions(assets)
     this.legs = [
       { world: new StadiumBackground(assets), from: -1, to: 0, base: 0, id: 'stadium' },
       { world: new SkyBackground(assets), from: CLOUDS[0], to: CLOUDS[1], base: CLOUDS[0], id: 'sky' },
@@ -76,21 +79,122 @@ export class JourneyBackground implements WorldBackground {
     base.world.draw(ctx, { ...f, depth: Math.max(0, d - base.base) })
 
     const next = this.legs[top + 1]
-    if (!next) return
-    const fade = smooth(next.from, next.to, d)
-    if (fade <= 0) return
-    if (!this.layer || this.layer.width !== Math.round(f.width * this.dpr)) this.resize(f.width, f.height, this.dpr)
-    const g = this.layerCtx!
-    g.setTransform(1, 0, 0, 1, 0, 0)
-    g.globalAlpha = 1
-    g.globalCompositeOperation = 'source-over'
-    g.clearRect(0, 0, this.layer!.width, this.layer!.height)
-    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)
-    next.world.draw(g, { ...f, depth: Math.max(0, d - next.base) })
+    const fade = next ? smooth(next.from, next.to, d) : 0
+    if (next && fade > 0) {
+      if (!this.layer || this.layer.width !== Math.round(f.width * this.dpr)) this.resize(f.width, f.height, this.dpr)
+      const g = this.layerCtx!
+      g.setTransform(1, 0, 0, 1, 0, 0)
+      g.globalAlpha = 1
+      g.globalCompositeOperation = 'source-over'
+      g.clearRect(0, 0, this.layer!.width, this.layer!.height)
+      g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)
+      next.world.draw(g, { ...f, depth: Math.max(0, d - next.base) })
+      ctx.save()
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.globalAlpha = fade
+      ctx.drawImage(this.layer!, 0, 0)
+      ctx.restore()
+    }
+
+    // travel effects that carry the eye across each change of scene
+    const progress = (w: number[]) => (d - w[0]) / (w[1] - w[0])
+    this.transitions.clouds(ctx, f, progress(CLOUDS), 0.55, 1)
+    this.transitions.clouds(ctx, f, progress(MOON), 0.85, 2)
+    this.transitions.warp(ctx, f, progress(PLANETS))
+  }
+}
+
+/**
+ * Overlays drawn on top of the cross-fade so a change of scene reads as
+ * travelling, not as a slideshow. Each takes the progress `p` across its
+ * window (0 -> 1) and does nothing outside it.
+ */
+class Transitions {
+  private readonly clouds_: HTMLImageElement[]
+  private readonly streaks: { a: number; r: number; len: number; w: number; hue: number }[] = []
+  private readonly flash = makeGlowSprite(256, 'rgba(235,245,255,1)', 'rgba(140,180,255,0.35)')
+
+  constructor(assets: GameAssets) {
+    this.clouds_ = [assets.cloudA, assets.cloudB, assets.cloudC, assets.cloudD]
+    let s = 3
+    const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647)
+    for (let i = 0; i < 140; i++) {
+      this.streaks.push({ a: rand() * Math.PI * 2, r: rand(), len: 0.08 + rand() * 0.25, w: 0.6 + rand() * 1.8, hue: rand() })
+    }
+  }
+
+  /**
+   * Rising through cloud: big cloud sprites rush down past the camera while a
+   * white haze thickens to hide the swap, then clears. `density` scales the
+   * haze; `seed` varies the cloud layout between the two crossings.
+   */
+  clouds(ctx: CanvasRenderingContext2D, f: BackgroundFrame, p: number, density: number, seed: number): void {
+    if (p <= -0.15 || p >= 1.15) return
+    const { width: w, height: h, time } = f
+    const bell = Math.sin(Math.PI * Math.min(1, Math.max(0, p)))
     ctx.save()
-    ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.globalAlpha = fade
-    ctx.drawImage(this.layer!, 0, 0)
+    // clouds sweep from above the frame to below it as we climb through them
+    const count = 9
+    for (let i = 0; i < count; i++) {
+      const k = (i * 0.618 + seed * 0.37) % 1
+      const img = this.clouds_[(i + seed) % this.clouds_.length]
+      const scale = (0.55 + k * 0.75) * (w / img.width) * (0.9 + density * 0.4)
+      const cw = img.width * scale
+      const ch = img.height * scale
+      const lag = (i / count) * 0.5 - 0.25
+      const y = h * (-0.7 + (p + lag) * 2.2) - ch / 2
+      const x = w * ((k * 1.4 - 0.2) + Math.sin(time * 0.2 + i) * 0.01) - cw / 2
+      ctx.globalAlpha = Math.min(1, bell * 1.4) * (0.65 + k * 0.35)
+      ctx.drawImage(img, x, y, cw, ch)
+    }
+    // haze that peaks mid-crossing
+    const haze = ctx.createLinearGradient(0, 0, 0, h)
+    haze.addColorStop(0, `rgba(235,243,255,${0.75 * bell * density})`)
+    haze.addColorStop(0.5, `rgba(245,250,255,${0.9 * bell * density})`)
+    haze.addColorStop(1, `rgba(225,236,255,${0.7 * bell * density})`)
+    ctx.globalAlpha = 1
+    ctx.fillStyle = haze
+    ctx.fillRect(0, 0, w, h)
+    ctx.restore()
+  }
+
+  /** Jump to the planets: stars stretch into streaks rushing out from the centre, with a flash at the peak. */
+  warp(ctx: CanvasRenderingContext2D, f: BackgroundFrame, p: number): void {
+    if (p <= 0 || p >= 1) return
+    const { width: w, height: h, time } = f
+    const bell = Math.sin(Math.PI * p)
+    const cx = w * 0.55
+    const cy = h * 0.42
+    const reach = Math.hypot(w, h) * 0.65
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.lineCap = 'round'
+    for (const s of this.streaks) {
+      // each streak flies outwards and wraps, faster at the peak
+      const r = ((s.r + time * (0.35 + bell * 1.6) + p * 2) % 1) * reach
+      const len = reach * s.len * (0.3 + bell * 1.4)
+      const x1 = cx + Math.cos(s.a) * r
+      const y1 = cy + Math.sin(s.a) * r
+      const x2 = cx + Math.cos(s.a) * (r + len)
+      const y2 = cy + Math.sin(s.a) * (r + len)
+      const g = ctx.createLinearGradient(x1, y1, x2, y2)
+      const tint = s.hue < 0.6 ? '200,225,255' : s.hue < 0.85 ? '255,255,255' : '210,170,255'
+      g.addColorStop(0, `rgba(${tint},0)`)
+      g.addColorStop(1, `rgba(${tint},${0.85 * bell * Math.min(1, r / (reach * 0.15))})`)
+      ctx.strokeStyle = g
+      ctx.lineWidth = s.w * (1 + bell)
+      ctx.beginPath()
+      ctx.moveTo(x1, y1)
+      ctx.lineTo(x2, y2)
+      ctx.stroke()
+    }
+    // flash at the moment of the jump
+    const flash = Math.max(0, 1 - Math.abs(p - 0.5) / 0.18)
+    if (flash > 0) {
+      const fs = reach * (0.5 + flash * 0.6)
+      ctx.globalAlpha = flash * 0.85
+      ctx.drawImage(this.flash, cx - fs, cy - fs, fs * 2, fs * 2)
+    }
     ctx.restore()
   }
 }
