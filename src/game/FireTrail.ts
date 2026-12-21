@@ -87,7 +87,7 @@ export class FireTrail {
    * `intensity` (>= 0) makes the flame longer and denser as the multiplier climbs.
    */
   emit(x: number, y: number, angle: number, r: number, intensity: number, dt: number): void {
-    const rate = 380 + Math.min(intensity, 4) * 60 // particles per second
+    const rate = 220 + Math.min(intensity, 4) * 50 // particles per second
     this.carry += rate * dt
     const count = Math.floor(this.carry)
     this.carry -= count

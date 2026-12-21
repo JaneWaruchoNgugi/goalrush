@@ -1,4 +1,4 @@
-import { FOOTBALL_SHEET, type GameAssets, type ThemeId } from './assets'
+import { FLAME_SHEET, FOOTBALL_SHEET, type GameAssets, type ThemeId } from './assets'
 import { SkyBackground } from './backgrounds/SkyBackground'
 import { SpaceBackground } from './backgrounds/SpaceBackground'
 import { StadiumBackground } from './backgrounds/StadiumBackground'
@@ -51,6 +51,7 @@ export class GameRenderer {
   private spin = 0
   private ballPos: Point = { x: 0, y: 0 }
   private ballAngle = 0
+  private flameBoost = 0
   private readonly hoverOffset: Point = { x: 0, y: 0 }
   private ballVisible = false
   /** True when the last drawn frame showed the ball in flight. */
@@ -194,6 +195,7 @@ export class GameRenderer {
       this.ballVisible = true
       this.wasFlying = true
       this.spin += dt * (9 + Math.log(multiplier) * 4)
+      this.flameBoost = Math.log(multiplier)
       this.fire.emit(this.ballPos.x, this.ballPos.y, this.ballAngle, r, Math.log(multiplier), dt)
       this.fire.update(dt)
       this.drawTrail(ctx, u, 1, false, this.hoverOffset)
@@ -352,8 +354,9 @@ export class GameRenderer {
     ctx.drawImage(this.emberGlow, x - g - Math.cos(this.ballAngle) * r * 1.6, y - g - Math.sin(this.ballAngle) * r * 1.6, g * 2, g * 2)
     ctx.restore()
 
-    // procedural fire behind the ball
-    this.fire.draw(ctx, alpha)
+    // looping flame sheet attached to the ball, plus live flame particles on top
+    this.drawFlameSheet(ctx, now, x, y, r, alpha)
+    this.fire.draw(ctx, alpha * 0.8)
 
     // the football (cut from the supplied sheet), spinning as it flies
     const ball = this.assets.ball
@@ -369,6 +372,24 @@ export class GameRenderer {
   }
 
   /** Fire-lit edge on the side of the ball facing the flames. */
+  private drawFlameSheet(ctx: CanvasRenderingContext2D, now: number, x: number, y: number, r: number, alpha: number): void {
+    const img = this.assets.flameSheet
+    const F = FLAME_SHEET
+    const frame = Math.floor((now / 1000) * F.fps) % F.frames
+    const sx = (frame % F.cols) * F.frameW
+    const sy = Math.floor(frame / F.cols) * F.frameH
+    // longer flame as the multiplier climbs
+    const k = (r / F.ballRadius) * 0.92
+    const stretch = 1 + Math.min(0.45, this.flameBoost * 0.18)
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(this.ballAngle)
+    ctx.scale(k * stretch, k)
+    ctx.globalAlpha = alpha
+    ctx.drawImage(img, sx, sy, F.frameW, F.frameH, -F.headX, -F.headY, F.frameW, F.frameH)
+    ctx.restore()
+  }
+
   private drawHeatRim(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, alpha: number, now: number): void {
     const back = this.ballAngle + Math.PI
     const bx = x + Math.cos(back) * r

@@ -1,5 +1,6 @@
 import footballSheet from '../assets/football/football-sheet.webp'
 import ball from '../assets/football/ball.webp'
+import flameSheet from '../assets/football/flame-sheet.webp'
 import stadium from '../assets/backgrounds/stadium.webp'
 import sky from '../assets/backgrounds/sky.webp'
 import space from '../assets/backgrounds/space.webp'
@@ -19,6 +20,7 @@ import planetMoon from '../assets/backgrounds/planet-moon.webp'
 export const ASSET_URLS = {
   footballSheet,
   ball,
+  flameSheet,
   stadium,
   sky,
   space,
@@ -34,6 +36,21 @@ export const ASSET_URLS = {
   planetMars,
   planetEarth,
   planetMoon,
+} as const
+
+/**
+ * Looping flame sheet (scripts/build_flame_sheet.py): 4 x 4 frames of 512 x 224,
+ * flame streaming left, ball centre at (400, 112) with radius 48 in every frame.
+ */
+export const FLAME_SHEET = {
+  frameW: 512,
+  frameH: 224,
+  cols: 4,
+  frames: 16,
+  fps: 24,
+  headX: 400,
+  headY: 112,
+  ballRadius: 48,
 } as const
 
 export type AssetKey = keyof typeof ASSET_URLS
