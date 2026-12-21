@@ -111,7 +111,15 @@ export default function App() {
         <main className="layout">
           <GameCanvas assets={assets} />
           <GameControls />
-          <GameHistory />
+          <div className="footer-row">
+            <GameHistory />
+            <div className="tagline">
+              <span className="tagline__star" aria-hidden>
+                ★
+              </span>
+              Play Smart. Win Big!
+            </div>
+          </div>
         </main>
         <p className="disclaimer">Demo game with virtual credits. No real money is involved.</p>
         <HistoryModal />

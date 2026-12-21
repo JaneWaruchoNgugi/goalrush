@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
+import { floor2 } from '../game/MultiplierEngine'
+import { formatMoney } from '../utils/format'
 import type { GameAssets } from '../game/assets'
 import { GameRenderer } from '../game/GameRenderer'
 import { GamePhase } from '../game/GameState'
-import { useEngineState, useGameEngine } from '../hooks/useGameEngine'
+import { useEngineState, useFrame, useGameEngine } from '../hooks/useGameEngine'
 import { settingsStore } from '../store/gameStore'
 import { Toasts } from './Modals'
 import { MultiplierDisplay } from './MultiplierDisplay'
@@ -55,6 +57,31 @@ function CrashNotification() {
   )
 }
 
+/** Big cash-out button on the stage: cashes out every bet still in play. */
+function StageCashOut() {
+  const engine = useGameEngine()
+  const bets = useEngineState((s) => s.bets)
+  const currency = useEngineState((s) => s.currency)
+  const amountRef = useRef<HTMLSpanElement>(null)
+  const active = bets.filter((b) => b.status === 'ACTIVE')
+  const stake = active.reduce((sum, b) => sum + b.stake, 0)
+  useFrame((now) => {
+    if (amountRef.current) amountRef.current.textContent = formatMoney(floor2(stake * floor2(engine.getMultiplier(now))), currency)
+  }, active.length > 0)
+  if (active.length === 0) return null
+  return (
+    <button type="button" className="stage-cashout" onClick={() => active.forEach((b) => engine.cashOut(b.id))}>
+      <span className="stage-cashout__label">Cash out{active.length > 1 ? ' all' : ''}</span>
+      <span ref={amountRef} className="stage-cashout__amount">
+        {formatMoney(stake, currency)}
+      </span>
+      <span className="stage-cashout__chevron" aria-hidden>
+        »
+      </span>
+    </button>
+  )
+}
+
 /** The animated stage: canvas renderer plus lightweight DOM overlays. */
 export function GameCanvas({ assets }: { assets: GameAssets }) {
   const engine = useGameEngine()
@@ -101,6 +128,7 @@ export function GameCanvas({ assets }: { assets: GameAssets }) {
         </div>
         <MultiplierDisplay />
         <CrashNotification />
+        <StageCashOut />
         <Toasts />
       </div>
     </section>

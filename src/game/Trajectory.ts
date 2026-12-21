@@ -16,11 +16,12 @@ export class Trajectory {
   resize(width: number, height: number): void {
     // Starts in the bottom-left corner and bends upwards like a rising
     // multiplier graph, ending high on the right where the ball hovers.
-    const portrait = height > width
+    // narrow/tall stages (phones) keep the ball clear of the big multiplier text
+    const portrait = height > width * 0.75
     const left = width * 0.045
     const bottom = height * 0.93
     const right = width * (portrait ? 0.78 : 0.8)
-    const top = height * (portrait ? 0.32 : 0.24)
+    const top = height * (portrait ? 0.5 : 0.24)
     this.p0 = { x: left, y: bottom }
     this.p1 = { x: left + (right - left) * 0.42, y: bottom - (bottom - top) * 0.08 }
     this.p2 = { x: left + (right - left) * 0.72, y: bottom - (bottom - top) * 0.4 }

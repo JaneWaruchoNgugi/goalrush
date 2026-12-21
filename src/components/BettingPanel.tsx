@@ -164,7 +164,7 @@ export const BettingPanel = memo(function BettingPanel({ slot, accent }: Props) 
                 {q >= 1000 ? `${q / 1000}K` : q}
               </button>
             ))}
-            <button type="button" className="chip" disabled={locked} onClick={() => setStake(stakeValid ? stake * 2 : LIMITS.minStake)} title="Double stake">
+            <button type="button" className="chip chip--double" disabled={locked} onClick={() => setStake(stakeValid ? stake * 2 : LIMITS.minStake)} title="Double stake">
               x2
             </button>
           </div>

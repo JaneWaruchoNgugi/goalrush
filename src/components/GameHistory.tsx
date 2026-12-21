@@ -11,7 +11,9 @@ export const GameHistory = memo(function GameHistory() {
     <section className="history-bar" aria-label="Recent multipliers">
       <div className="history-bar__title">
         <TrophyIcon width={20} height={20} />
-        <span>Recent</span>
+        <span>
+          Recent<span className="history-bar__title-long"> Multipliers</span>:
+        </span>
       </div>
       <ol className="history-bar__list">
         {history.length === 0 && <li className="history-bar__empty">Rounds you play will appear here</li>}

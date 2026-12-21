@@ -1,4 +1,4 @@
-import { FOOTBALL_SHEET, type GameAssets, type ThemeId } from './assets'
+import { FIREBALL_SHEET, FOOTBALL_SHEET, type GameAssets, type ThemeId } from './assets'
 import { SkyBackground } from './backgrounds/SkyBackground'
 import { SpaceBackground } from './backgrounds/SpaceBackground'
 import { StadiumBackground } from './backgrounds/StadiumBackground'
@@ -27,7 +27,8 @@ export class GameRenderer {
   private readonly engine: GameEngineApi
   private readonly assets: GameAssets
   private readonly sheet: SpriteSheet
-  private readonly flyAnim = new SpriteAnimation([0, 1, 2, 3, 4], 14, true)
+  private readonly fireball: SpriteSheet
+  private readonly flyAnim = new SpriteAnimation(Array.from({ length: FIREBALL_SHEET.count }, (_, i) => i), 16, true)
   private readonly crashAnim = new SpriteAnimation(FOOTBALL_SHEET.crashFrames, 12, false)
   private readonly particles = new ParticleSystem(900)
   private readonly trajectory = new Trajectory()
@@ -82,6 +83,14 @@ export class GameRenderer {
       FOOTBALL_SHEET.columns,
       FOOTBALL_SHEET.count,
       FOOTBALL_SHEET.anchors,
+    )
+    this.fireball = new SpriteSheet(
+      assets.fireballSheet,
+      FIREBALL_SHEET.frameWidth,
+      FIREBALL_SHEET.frameHeight,
+      FIREBALL_SHEET.columns,
+      FIREBALL_SHEET.count,
+      Array.from({ length: FIREBALL_SHEET.count }, () => FIREBALL_SHEET.anchor),
     )
     this.unsubscribe = engine.on((e) => this.onEngineEvent(e))
   }
@@ -335,19 +344,18 @@ export class GameRenderer {
 
   private drawFlyingBall(ctx: CanvasRenderingContext2D, now: number, r: number, alpha: number): void {
     const { x, y } = this.ballPos
-    const scale = r / FOOTBALL_SHEET.ballRadius
-    // heat glow
+    // neon glow behind the fire
     ctx.save()
     ctx.globalCompositeOperation = 'lighter'
     const flicker = 0.85 + Math.sin(now * 0.03) * 0.08 + Math.random() * 0.07
     const g = r * 3.2 * flicker
-    ctx.globalAlpha = 0.55 * alpha
-    ctx.drawImage(this.fireGlow, x - g - Math.cos(this.ballAngle) * r, y - g - Math.sin(this.ballAngle) * r, g * 2, g * 2)
+    ctx.globalAlpha = 0.5 * alpha
+    ctx.drawImage(this.greenGlow, x - g - Math.cos(this.ballAngle) * r * 1.4, y - g - Math.sin(this.ballAngle) * r * 1.4, g * 2, g * 2)
     ctx.restore()
 
-    // the football exactly as drawn in the sprite sheet (frames 0-4), aligned with the flight direction
-    const frame = FOOTBALL_SHEET.flyFrames[this.flyAnim.frameAt(now - this.startTime)]
-    this.sheet.draw(ctx, frame, x, y, scale, this.ballAngle, alpha)
+    // the fireball sprite sheet (ball + green flame in one image, spin baked in)
+    const frame = this.flyAnim.frameAt(now - this.startTime)
+    this.fireball.draw(ctx, frame, x, y, r / FIREBALL_SHEET.ballRadius, this.ballAngle, alpha)
   }
 
   /** Static lighting over the spinning ball so it reads as a sphere. */

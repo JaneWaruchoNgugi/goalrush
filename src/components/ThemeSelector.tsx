@@ -15,7 +15,7 @@ export function ThemeSelector({ compact = false }: { compact?: boolean }) {
   const theme = useStore(settingsStore, (s) => s.theme)
   return (
     <div className={`theme-selector${compact ? ' is-compact' : ''}`} role="radiogroup" aria-label="Game world">
-      {!compact && <span className="theme-selector__label">World</span>}
+      {!compact && <span className="theme-selector__label">Theme</span>}
       {OPTIONS.map((o) => (
         <button
           key={o.id}
