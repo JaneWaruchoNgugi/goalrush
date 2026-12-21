@@ -1,6 +1,5 @@
 import footballSheet from '../assets/football/football-sheet.webp'
 import ball from '../assets/football/ball.webp'
-import fireballSheet from '../assets/football/fireball-sheet.webp'
 import stadium from '../assets/backgrounds/stadium.webp'
 import sky from '../assets/backgrounds/sky.webp'
 import space from '../assets/backgrounds/space.webp'
@@ -20,7 +19,6 @@ import planetMoon from '../assets/backgrounds/planet-moon.webp'
 export const ASSET_URLS = {
   footballSheet,
   ball,
-  fireballSheet,
   stadium,
   sky,
   space,
@@ -76,20 +74,6 @@ export const FOOTBALL_SHEET = {
     [204, 122],
   ] as ReadonlyArray<readonly [number, number]>,
 } as const
-
-/**
- * Fireball sprite sheet (scripts/build_fireball_sheet.py): the supplied ball
- * composited with the green flame, spinning 22.5 degrees per frame.
- * 4x4 grid of 600x190 frames; ball centre (530, 95), radius 50.
- */
-export const FIREBALL_SHEET = {
-  frameWidth: 600,
-  frameHeight: 190,
-  columns: 4,
-  count: 16,
-  ballRadius: 50,
-  anchor: [530, 95] as const,
-}
 
 export const THEMES = ['stadium', 'sky', 'space'] as const
 export type ThemeId = (typeof THEMES)[number]

@@ -174,7 +174,7 @@ export class ParticleSystem {
       p.size = radius * (0.12 + Math.random() * 0.22)
       p.gravity = radius * 1.5
       p.drag = 1.8
-      p.sprite = Math.random() < 0.25 ? this.SPR_YELLOW : this.SPR_GREEN
+      p.sprite = Math.random() < 0.25 ? this.SPR_YELLOW : this.SPR_ORANGE
     }
   }
 

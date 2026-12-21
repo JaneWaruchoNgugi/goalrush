@@ -1,9 +1,10 @@
-import { FIREBALL_SHEET, FOOTBALL_SHEET, type GameAssets, type ThemeId } from './assets'
+import { FOOTBALL_SHEET, type GameAssets, type ThemeId } from './assets'
 import { SkyBackground } from './backgrounds/SkyBackground'
 import { SpaceBackground } from './backgrounds/SpaceBackground'
 import { StadiumBackground } from './backgrounds/StadiumBackground'
 import type { WorldBackground } from './backgrounds/common'
 import { GamePhase, type EngineEvent, type GameEngineApi } from './GameState'
+import { FireTrail } from './FireTrail'
 import { makeGlowSprite, ParticleSystem } from './ParticleSystem'
 import { SpriteAnimation, SpriteSheet } from './SpriteAnimator'
 import { Trajectory, type Point } from './Trajectory'
@@ -27,12 +28,12 @@ export class GameRenderer {
   private readonly engine: GameEngineApi
   private readonly assets: GameAssets
   private readonly sheet: SpriteSheet
-  private readonly fireball: SpriteSheet
-  private readonly flyAnim = new SpriteAnimation(Array.from({ length: FIREBALL_SHEET.count }, (_, i) => i), 16, true)
+  private readonly fire = new FireTrail(700)
   private readonly crashAnim = new SpriteAnimation(FOOTBALL_SHEET.crashFrames, 12, false)
   private readonly particles = new ParticleSystem(900)
   private readonly trajectory = new Trajectory()
   private readonly fireGlow = makeGlowSprite(128, 'rgba(255,230,160,1)', 'rgba(255,100,20,0.45)')
+  private readonly emberGlow = makeGlowSprite(128, 'rgba(255,140,40,0.9)', 'rgba(200,50,10,0.35)')
   private readonly greenGlow = makeGlowSprite(128, 'rgba(200,255,210,1)', 'rgba(40,255,120,0.4)')
 
   private readonly backgrounds = new Map<ThemeId, WorldBackground>()
@@ -83,14 +84,6 @@ export class GameRenderer {
       FOOTBALL_SHEET.columns,
       FOOTBALL_SHEET.count,
       FOOTBALL_SHEET.anchors,
-    )
-    this.fireball = new SpriteSheet(
-      assets.fireballSheet,
-      FIREBALL_SHEET.frameWidth,
-      FIREBALL_SHEET.frameHeight,
-      FIREBALL_SHEET.columns,
-      FIREBALL_SHEET.count,
-      Array.from({ length: FIREBALL_SHEET.count }, () => FIREBALL_SHEET.anchor),
     )
     this.unsubscribe = engine.on((e) => this.onEngineEvent(e))
   }
@@ -200,6 +193,9 @@ export class GameRenderer {
       this.ballAngle = this.trajectory.angleAt(u) - Math.cos(flightTime * 2.2) * 0.25 * hover
       this.ballVisible = true
       this.wasFlying = true
+      this.spin += dt * (9 + Math.log(multiplier) * 4)
+      this.fire.emit(this.ballPos.x, this.ballPos.y, this.ballAngle, r, Math.log(multiplier), dt)
+      this.fire.update(dt)
       this.drawTrail(ctx, u, 1, false, this.hoverOffset)
       this.particles.emitTrail(this.ballPos.x, this.ballPos.y, this.ballAngle, r, Math.log(multiplier), dt)
       this.particles.update(dt)
@@ -213,6 +209,8 @@ export class GameRenderer {
       const end = this.trajectory.pointAt(u)
       const off = this.crashPos ? { x: this.crashPos.x - end.x, y: this.crashPos.y - end.y } : { x: 0, y: 0 }
       this.drawTrail(ctx, u, fade * Math.max(0.25, 1 - sinceCrash / 2500), true, off)
+      this.fire.update(dt) // flames left in the air die out naturally
+      this.fire.draw(ctx)
       this.particles.update(dt)
       this.particles.draw(ctx)
       this.drawExplosion(ctx, sinceCrash, r)
@@ -222,6 +220,7 @@ export class GameRenderer {
       // WAITING / COUNTDOWN: the ball rests on its launch spot
       this.crashPos = null
       this.wasFlying = false
+      this.fire.clear()
       this.particles.update(dt)
       this.particles.draw(ctx)
       const p0 = this.trajectory.p0
@@ -344,18 +343,52 @@ export class GameRenderer {
 
   private drawFlyingBall(ctx: CanvasRenderingContext2D, now: number, r: number, alpha: number): void {
     const { x, y } = this.ballPos
-    // neon glow behind the fire
+    // warm light thrown around the ball by the fire
     ctx.save()
     ctx.globalCompositeOperation = 'lighter'
     const flicker = 0.85 + Math.sin(now * 0.03) * 0.08 + Math.random() * 0.07
-    const g = r * 3.2 * flicker
-    ctx.globalAlpha = 0.5 * alpha
-    ctx.drawImage(this.greenGlow, x - g - Math.cos(this.ballAngle) * r * 1.4, y - g - Math.sin(this.ballAngle) * r * 1.4, g * 2, g * 2)
+    const g = r * 3.4 * flicker
+    ctx.globalAlpha = 0.28 * alpha
+    ctx.drawImage(this.emberGlow, x - g - Math.cos(this.ballAngle) * r * 1.6, y - g - Math.sin(this.ballAngle) * r * 1.6, g * 2, g * 2)
     ctx.restore()
 
-    // the fireball sprite sheet (ball + green flame in one image, spin baked in)
-    const frame = this.flyAnim.frameAt(now - this.startTime)
-    this.fireball.draw(ctx, frame, x, y, r / FIREBALL_SHEET.ballRadius, this.ballAngle, alpha)
+    // procedural fire behind the ball
+    this.fire.draw(ctx, alpha)
+
+    // the football (cut from the supplied sheet), spinning as it flies
+    const ball = this.assets.ball
+    const size = (ball.width / 2 / FOOTBALL_SHEET.ballRadius) * r * 2
+    ctx.save()
+    ctx.globalAlpha = alpha
+    ctx.translate(x, y)
+    ctx.rotate(this.spin)
+    ctx.drawImage(ball, -size / 2, -size / 2, size, size)
+    ctx.restore()
+    this.drawBallShading(ctx, x, y, r, alpha)
+    this.drawHeatRim(ctx, x, y, r, alpha, now)
+  }
+
+  /** Fire-lit edge on the side of the ball facing the flames. */
+  private drawHeatRim(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, alpha: number, now: number): void {
+    const back = this.ballAngle + Math.PI
+    const bx = x + Math.cos(back) * r
+    const by = y + Math.sin(back) * r
+    const fx = x + Math.cos(this.ballAngle) * r * 0.5
+    const fy = y + Math.sin(this.ballAngle) * r * 0.5
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(x, y, r * 0.99, 0, Math.PI * 2)
+    ctx.clip()
+    const flicker = 0.8 + Math.sin(now * 0.031) * 0.12 + Math.random() * 0.08
+    const heat = ctx.createLinearGradient(bx, by, fx, fy)
+    heat.addColorStop(0, `rgba(255,190,70,${0.85 * flicker})`)
+    heat.addColorStop(0.3, `rgba(255,110,20,${0.35 * flicker})`)
+    heat.addColorStop(1, 'rgba(255,90,0,0)')
+    ctx.globalAlpha = alpha
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.fillStyle = heat
+    ctx.fillRect(x - r, y - r, r * 2, r * 2)
+    ctx.restore()
   }
 
   /** Static lighting over the spinning ball so it reads as a sphere. */
