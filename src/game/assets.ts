@@ -1,6 +1,6 @@
 import footballSheet from '../assets/football/football-sheet.webp'
-import ball from '../assets/football/ball.webp'
 import flameSheet from '../assets/football/flame-sheet.webp'
+import ballSpin from '../assets/football/ball-spin.webp'
 import stadium from '../assets/backgrounds/stadium.webp'
 import sky from '../assets/backgrounds/sky.webp'
 import space from '../assets/backgrounds/space.webp'
@@ -19,8 +19,8 @@ import planetMoon from '../assets/backgrounds/planet-moon.webp'
 
 export const ASSET_URLS = {
   footballSheet,
-  ball,
   flameSheet,
+  ballSpin,
   stadium,
   sky,
   space,
@@ -51,6 +51,18 @@ export const FLAME_SHEET = {
   headX: 400,
   headY: 112,
   ballRadius: 48,
+} as const
+
+/**
+ * The football turning a full 360 degrees in 3D (scripts/build_ball_spin.py):
+ * 6 x 6 frames of 128 px, ball radius 61 px, surface colour only (the renderer
+ * lights it).
+ */
+export const BALL_SPIN = {
+  size: 128,
+  radius: 61,
+  cols: 6,
+  frames: 36,
 } as const
 
 export type AssetKey = keyof typeof ASSET_URLS

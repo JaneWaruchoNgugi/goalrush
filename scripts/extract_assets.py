@@ -7,7 +7,6 @@ Inputs (design-assets/):
 
 Outputs (src/assets/):
   football/football-sheet.webp   the sprite sheet, re-encoded (frames unchanged)
-  football/ball.webp             the ball alone, circular cut-out used for spinning
   backgrounds/*.webp             backdrop panels and keyed layers (clouds, crowd, planets)
   backgrounds/thumb-*.webp       theme selector thumbnails
 
@@ -56,20 +55,7 @@ sheet = Image.open(SRC / "football-crash-sheet.png").convert("RGBA")
 assert sheet.size == (1536, 1024), sheet.size
 sheet.save(OUT / "football" / "football-sheet.webp", "WEBP", quality=90, method=4)
 
-arr = np.asarray(sheet).astype(float)
-cx, cy, r = 311, 106, 66  # ball centre/radius inside frame 0 (measured from the black outline)
-frame0 = arr[0:256, 0:384]
-yy, xx = np.mgrid[0:256, 0:384]
-dist = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
-alpha = np.clip(r - dist + 0.5, 0, 1) * frame0[..., 3] / 255
-rgb = frame0[..., :3].copy()
-# remove the orange flame glow that bleeds onto the ball's left rim
-orange = (rgb[..., 0] > rgb[..., 1] * 1.3) & (rgb[..., 0] > rgb[..., 2] * 1.5)
-lum = rgb.mean(axis=2, keepdims=True)
-rgb = np.where(orange[..., None], np.repeat(lum * 0.9, 3, axis=2), rgb)
-pad = 2
-sl = (slice(cy - r - pad, cy + r + pad + 1), slice(cx - r - pad, cx + r + pad + 1))
-save_rgba(rgb[sl], alpha[sl], OUT / "football" / "ball.webp", quality=92)
+# the flying/resting ball itself is rendered in 3D by scripts/build_ball_spin.py
 
 # ---------------------------------------------------------------- worlds
 worlds = Image.open(SRC / "worlds-sheet.png").convert("RGB")

@@ -1,4 +1,4 @@
-import { FLAME_SHEET, FOOTBALL_SHEET, type GameAssets, type ThemeId } from './assets'
+import { BALL_SPIN, FLAME_SHEET, FOOTBALL_SHEET, type GameAssets, type ThemeId } from './assets'
 import { SkyBackground } from './backgrounds/SkyBackground'
 import { SpaceBackground } from './backgrounds/SpaceBackground'
 import { StadiumBackground } from './backgrounds/StadiumBackground'
@@ -196,7 +196,7 @@ export class GameRenderer {
       this.ballAngle = this.trajectory.angleAt(u) - Math.cos(flightTime * 2.2) * 0.25 * hover
       this.ballVisible = true
       this.wasFlying = true
-      this.spin += dt * (9 + Math.log(multiplier) * 4)
+      this.spin += dt * (7.5 + Math.log(multiplier) * 3)
       this.flameBoost = Math.log(multiplier)
       this.fire.emit(this.ballPos.x, this.ballPos.y, this.ballAngle, r, Math.log(multiplier), dt)
       this.fire.update(dt)
@@ -366,15 +366,8 @@ export class GameRenderer {
     this.drawFlameSheet(ctx, now, x, y, r, alpha)
     this.fire.draw(ctx, alpha * 0.8)
 
-    // the football (cut from the supplied sheet), spinning as it flies
-    const ball = this.assets.ball
-    const size = (ball.width / 2 / FOOTBALL_SHEET.ballRadius) * r * 2
-    ctx.save()
-    ctx.globalAlpha = alpha
-    ctx.translate(x, y)
-    ctx.rotate(this.spin)
-    ctx.drawImage(ball, -size / 2, -size / 2, size, size)
-    ctx.restore()
+    // the football tumbling a full 360 degrees as it flies
+    this.drawSpinningBall(ctx, x, y, r, alpha)
     this.drawBallShading(ctx, x, y, r, alpha)
     this.drawHeatRim(ctx, x, y, r, alpha, now)
   }
@@ -420,6 +413,26 @@ export class GameRenderer {
     ctx.restore()
   }
 
+  /**
+   * One frame of the 3D spin sheet. `spin` is the turn in radians (one frame
+   * per 10 degrees); the sheet is turned to the flight direction so the ball
+   * always rolls forward along its path.
+   */
+  private drawSpinningBall(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, alpha: number): void {
+    const B = BALL_SPIN
+    const turn = ((this.spin / (Math.PI * 2)) % 1 + 1) % 1
+    const frame = Math.floor(turn * B.frames) % B.frames
+    const sx = (frame % B.cols) * B.size
+    const sy = Math.floor(frame / B.cols) * B.size
+    const size = (B.size / B.radius) * r
+    ctx.save()
+    ctx.globalAlpha = alpha
+    ctx.translate(x, y)
+    ctx.rotate(this.ballAngle)
+    ctx.drawImage(this.assets.ballSpin, sx, sy, B.size, B.size, -size / 2, -size / 2, size, size)
+    ctx.restore()
+  }
+
   /** Static lighting over the spinning ball so it reads as a sphere. */
   private drawBallShading(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, alpha: number): void {
     ctx.save()
@@ -454,16 +467,8 @@ export class GameRenderer {
     ctx.drawImage(charge > 0.66 ? this.fireGlow : this.greenGlow, x - g, y - g, g * 2, g * 2)
     ctx.restore()
 
-    const ball = this.assets.ball
-    const size = (ball.width / 2 / FOOTBALL_SHEET.ballRadius) * r * 2
     const s = 0.6 + 0.4 * easeOutBack(appear)
-    ctx.save()
-    ctx.globalAlpha = appear
-    ctx.translate(x, y)
-    ctx.rotate(this.spin)
-    ctx.scale(s, s)
-    ctx.drawImage(ball, -size / 2, -size / 2, size, size)
-    ctx.restore()
+    this.drawSpinningBall(ctx, x, y, r * s, appear)
     this.drawBallShading(ctx, x, y, r * s, appear)
   }
 
