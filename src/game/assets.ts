@@ -1,5 +1,6 @@
 import footballSheet from '../assets/football/football-sheet.webp'
 import ball from '../assets/football/ball.webp'
+import flames from '../assets/football/flames.webp'
 import stadium from '../assets/backgrounds/stadium.webp'
 import sky from '../assets/backgrounds/sky.webp'
 import space from '../assets/backgrounds/space.webp'
@@ -19,6 +20,7 @@ import planetMoon from '../assets/backgrounds/planet-moon.webp'
 export const ASSET_URLS = {
   footballSheet,
   ball,
+  flames,
   stadium,
   sky,
   space,
@@ -73,6 +75,18 @@ export const FOOTBALL_SHEET = {
     [204, 120],
     [204, 122],
   ] as ReadonlyArray<readonly [number, number]>,
+} as const
+
+/**
+ * flames.webp: flight frames 0-4 side by side with the ball removed (only the
+ * fire that overlaps its back edge is kept), drawn over the spinning ball.
+ */
+export const FLAMES_SHEET = {
+  frameWidth: 384,
+  frameHeight: 256,
+  columns: 5,
+  count: 5,
+  anchors: FOOTBALL_SHEET.anchors.slice(0, 5),
 } as const
 
 export const THEMES = ['stadium', 'sky', 'space'] as const

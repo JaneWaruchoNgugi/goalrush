@@ -1,4 +1,4 @@
-import { FOOTBALL_SHEET, type GameAssets, type ThemeId } from './assets'
+import { FLAMES_SHEET, FOOTBALL_SHEET, type GameAssets, type ThemeId } from './assets'
 import { SkyBackground } from './backgrounds/SkyBackground'
 import { SpaceBackground } from './backgrounds/SpaceBackground'
 import { StadiumBackground } from './backgrounds/StadiumBackground'
@@ -27,7 +27,8 @@ export class GameRenderer {
   private readonly engine: GameEngineApi
   private readonly assets: GameAssets
   private readonly sheet: SpriteSheet
-  private readonly flyAnim = new SpriteAnimation(FOOTBALL_SHEET.flyFrames, 14, true)
+  private readonly flames: SpriteSheet
+  private readonly flyAnim = new SpriteAnimation([0, 1, 2, 3, 4], 14, true)
   private readonly crashAnim = new SpriteAnimation(FOOTBALL_SHEET.crashFrames, 12, false)
   private readonly particles = new ParticleSystem(900)
   private readonly trajectory = new Trajectory()
@@ -81,6 +82,14 @@ export class GameRenderer {
       FOOTBALL_SHEET.columns,
       FOOTBALL_SHEET.count,
       FOOTBALL_SHEET.anchors,
+    )
+    this.flames = new SpriteSheet(
+      assets.flames,
+      FLAMES_SHEET.frameWidth,
+      FLAMES_SHEET.frameHeight,
+      FLAMES_SHEET.columns,
+      FLAMES_SHEET.count,
+      FLAMES_SHEET.anchors,
     )
     this.unsubscribe = engine.on((e) => this.onEngineEvent(e))
   }
@@ -331,11 +340,7 @@ export class GameRenderer {
     ctx.drawImage(this.fireGlow, x - g - Math.cos(this.ballAngle) * r, y - g - Math.sin(this.ballAngle) * r, g * 2, g * 2)
     ctx.restore()
 
-    // flame trail from the sprite sheet, aligned with the flight direction
-    const frame = this.flyAnim.frameAt(now - this.startTime)
-    this.sheet.draw(ctx, frame, x, y, scale * 1.08, this.ballAngle, alpha)
-
-    // spinning ball on top
+    // spinning ball first, so the fire can wrap over its back edge
     const ball = this.assets.ball
     const size = (ball.width / 2 / FOOTBALL_SHEET.ballRadius) * r * 2
     ctx.save()
@@ -345,6 +350,34 @@ export class GameRenderer {
     ctx.drawImage(ball, -size / 2, -size / 2, size, size)
     ctx.restore()
     this.drawBallShading(ctx, x, y, r, alpha)
+    this.drawHeatRim(ctx, x, y, r, alpha, now)
+
+    // flame trail (ball removed from these frames), aligned with the flight direction
+    const frame = this.flyAnim.frameAt(now - this.startTime)
+    this.flames.draw(ctx, frame, x, y, scale, this.ballAngle, alpha)
+  }
+
+  /** Orange heat on the side of the ball facing the fire, so ball and flame read as one object. */
+  private drawHeatRim(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, alpha: number, now: number): void {
+    const back = this.ballAngle + Math.PI
+    const bx = x + Math.cos(back) * r
+    const by = y + Math.sin(back) * r
+    const fx = x + Math.cos(this.ballAngle) * r * 0.6
+    const fy = y + Math.sin(this.ballAngle) * r * 0.6
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(x, y, r * 0.99, 0, Math.PI * 2)
+    ctx.clip()
+    const flicker = 0.85 + Math.sin(now * 0.025) * 0.1
+    const heat = ctx.createLinearGradient(bx, by, fx, fy)
+    heat.addColorStop(0, `rgba(255,170,40,${0.95 * flicker})`)
+    heat.addColorStop(0.35, `rgba(255,110,20,${0.42 * flicker})`)
+    heat.addColorStop(1, 'rgba(255,90,0,0)')
+    ctx.globalAlpha = alpha
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.fillStyle = heat
+    ctx.fillRect(x - r, y - r, r * 2, r * 2)
+    ctx.restore()
   }
 
   /** Static lighting over the spinning ball so it reads as a sphere. */
